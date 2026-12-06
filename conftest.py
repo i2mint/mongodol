@@ -35,7 +35,9 @@ _MONGO_DOCTEST_NAMES = frozenset({"mongodol.util.get_mongo_collection_pymongo_ob
 #: Test modules under ``tests/`` that never touch a server (a never-connected client,
 #: a recording stand-in): they run everywhere, so a pymongo-version regression cannot
 #: hide behind "no MongoDB here".
-_MONGO_FREE_TEST_STEMS = frozenset({"pymongo4_compat_test", "write_scope_test"})
+_MONGO_FREE_TEST_STEMS = frozenset(
+    {"pymongo4_compat_test", "tracking_methods_test", "write_scope_test"}
+)
 
 
 def pytest_ignore_collect(collection_path, config):
