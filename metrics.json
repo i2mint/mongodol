@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 4.942289352416992,
-  "commit_message": "Keep __name__ on a tracked instance method (proxy lookup) (#2)",
-  "commit_sha": "8d847b1e572e36e317f8902e6e345e4415005927",
+  "collection_duration_seconds": 3.955019474029541,
+  "commit_message": "Merge 8d847b1e572e36e317f8902e6e345e4415005927 into 060fbf8b350be6fdb4db34acb4f2240957e75c2c",
+  "commit_sha": "4af33a3a8f81b51472fd2c86cba7a6b4b2c950f7",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-06T01:13:09.054920Z",
+  "timestamp": "2026-12-06T01:13:14.949110Z",
   "workflow_status": {}
 }
