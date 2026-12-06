@@ -1,4 +1,4 @@
-> built 2026-11-22 23:03 UTC from 3394111 (master) · mongodol 0.1.12. Details: build_info.json
+> built 2026-12-06 01:15 UTC from 91f1318 (master) · mongodol 0.1.13. Details: build_info.json
 
 # index.html.md
 
@@ -2450,18 +2450,18 @@ True
 
 # About this build
 
-This documentation was built on **2026-11-22 23:03 UTC** from commit <a href="https://github.com/i2mint/mongodol/commit/339411114acdcb9724bdfb24685b5553bbaf0a9a"><code>3394111</code></a> on branch <code>master</code>, for **mongodol 0.1.12** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 01:15 UTC** from commit <a href="https://github.com/i2mint/mongodol/commit/91f131883c4ccc5e25b57ec6d171838f83d605a4"><code>91f1318</code></a> on branch <code>master</code>, for **mongodol 0.1.13** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.12) is behind the latest release on PyPI (0.1.13): `pip install mongodol` gives newer code than these docs describe.
+- The documented version (0.1.13) is behind the latest release on PyPI (0.1.14): `pip install mongodol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/mongodol/commit/339411114acdcb9724bdfb24685b5553bbaf0a9a"><code>339411114acdcb9724bdfb24685b5553bbaf0a9a</code></a> |
+| Commit              | <a href="https://github.com/i2mint/mongodol/commit/91f131883c4ccc5e25b57ec6d171838f83d605a4"><code>91f131883c4ccc5e25b57ec6d171838f83d605a4</code></a> |
 | Branch              | <code>master</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -2472,15 +2472,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/mongodol</code>                                                               |
-| Run          | <a href="https://github.com/i2mint/mongodol/actions/runs/45080946370">45080946370</a>      |
+| Run          | <a href="https://github.com/i2mint/mongodol/actions/runs/47591989292">47591989292</a>      |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>339411114acdcb9724bdfb24685b5553bbaf0a9a</code> (in the history of the built commit) |
+| Event commit | <code>91f131883c4ccc5e25b57ec6d171838f83d605a4</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2499,14 +2499,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mongodol/0.1.13/">0.1.13</a>, newer than the documented version (0.1.12).
+Latest release: <a href="https://pypi.org/project/mongodol/0.1.14/">0.1.14</a>, newer than the documented version (0.1.13).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/mongodol && cd mongodol
-git checkout 339411114acdcb9724bdfb24685b5553bbaf0a9a
-pip install "epythet==0.2.23"
+git checkout 91f131883c4ccc5e25b57ec6d171838f83d605a4
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
