@@ -48,6 +48,12 @@ class _ProxyLookup:
     def __set_name__(self, owner, name):
         self.name = name
 
+    @property
+    def __name__(self):
+        """The proxied method's name, so a tracked call's function has a ``__name__``
+        like a plain function (``functools.wraps`` and logs expect one)."""
+        return self.name
+
     def __get__(self, instance, owner=None):
         if instance is None:
             if self.class_value is not None:
