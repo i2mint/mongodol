@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T01:15:59Z",
+  "built_at": "2026-12-08T10:42:57Z",
   "package": {
     "name": "mongodol",
-    "version": "0.1.13",
+    "version": "0.1.14",
     "display_name": "mongodol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "91f131883c4ccc5e25b57ec6d171838f83d605a4",
-    "short_commit": "91f1318",
+    "commit": "c357ffe04c488bd6caaed003bb14e78e4690f7b7",
+    "short_commit": "c357ffe",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/mongodol",
-    "commit_url": "https://github.com/i2mint/mongodol/commit/91f131883c4ccc5e25b57ec6d171838f83d605a4",
+    "commit_url": "https://github.com/i2mint/mongodol/commit/c357ffe04c488bd6caaed003bb14e78e4690f7b7",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/mongodol",
-    "sha": "91f131883c4ccc5e25b57ec6d171838f83d605a4",
+    "sha": "c357ffe04c488bd6caaed003bb14e78e4690f7b7",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47591989292",
-    "run_url": "https://github.com/i2mint/mongodol/actions/runs/47591989292",
+    "run_id": "48042192201",
+    "run_url": "https://github.com/i2mint/mongodol/actions/runs/48042192201",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.14",
+    "latest": "0.1.15",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout 91f131883c4ccc5e25b57ec6d171838f83d605a4\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout c357ffe04c488bd6caaed003bb14e78e4690f7b7\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.1.13) is behind the latest release on PyPI (0.1.14): `pip install mongodol` gives newer code than these docs describe."
+      "The documented version (0.1.14) is behind the latest release on PyPI (0.1.15): `pip install mongodol` gives newer code than these docs describe."
     ]
   }
 }
