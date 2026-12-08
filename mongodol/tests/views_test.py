@@ -336,6 +336,42 @@ def test_items_agree_with_iter_and_getitem_for_every_projection_pair(
 
 
 @pytest.mark.parametrize(
+    "iter_projection, getitem_projection",
+    [
+        ({"_id": 0}, None),
+        ({"_id": 0}, ("age",)),
+        ({"age": 0}, None),
+        ({"age": 0, "_id": 1}, {"name": 1, "_id": 0}),
+        (None, None),
+        (None, ("age",)),
+        (("name",), {"arr": {"$slice": 1}}),
+        (("name",), {"arr": {"$slice": 1}, "age": 1, "_id": 0}),
+        ({"age": 0}, {"arr": {"$slice": -1}}),
+    ],
+)
+def test_items_agree_for_exclusion_none_and_operator_projections(
+    iter_projection, getitem_projection
+):
+    mgc = get_test_collection_object(collection_name=TEST_COLLECTION_NAME + "_excl")
+    mgc.delete_many({})
+    mgc.insert_many(
+        [
+            {"_id": 1, "name": "M", "age": 42, "arr": [1, 2]},
+            {"_id": 2, "name": "K", "age": 43, "arr": [3, 4]},
+        ]
+    )
+    try:
+        s = MongoCollectionFirstDocPersister(
+            mgc,
+            iter_projection=iter_projection,
+            getitem_projection=getitem_projection,
+        )
+        assert list(s.items()) == [(k, s[k]) for k in s]
+    finally:
+        mgc.drop()
+
+
+@pytest.mark.parametrize(
     "key_fields", ["name", ("name",), {"name": True}, {"name": True, "_id": False}]
 )
 def test_fields_reader_items_agree_with_iter_and_getitem(key_fields):
