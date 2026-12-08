@@ -1,26 +1,26 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-08T12:44:58.129897Z
-commit_sha,c271e71d7f67e693719617df075a28815d6397df
-commit_message,Merge b970dbff4636d6691abdd1fb67b9209c5e52b30e into c7f9e0c28b3f0e55a9e6043721c96fb353690b85
+timestamp,2026-12-08T12:49:30.932247Z
+commit_sha,144fed5148da16b3809b359fda35c884a18af338
+commit_message,items(): fall back to per-key reads when keys lack the whole _id; encode _id with the collection codec
 python_version,3.10
-metrics.umpyre_stats.num_functions,11333
+metrics.umpyre_stats.num_functions,11335
 metrics.umpyre_stats.num_classes,2448
-metrics.umpyre_stats.total_lines,365780
-metrics.umpyre_stats.empty_lines,50358
+metrics.umpyre_stats.total_lines,365806
+metrics.umpyre_stats.empty_lines,50362
 metrics.umpyre_stats.comment_lines,22226
-metrics.umpyre_stats.docs_lines,55253
-metrics.umpyre_stats.function_lines,178050
-metrics.umpyre_stats.empty_lines_ratio,0.13767291814752036
-metrics.umpyre_stats.comment_lines_ratio,0.060763300344469355
-metrics.umpyre_stats.function_lines_ratio,0.4867680026245284
-metrics.umpyre_stats.mean_lines_per_function,15.710756198711726
+metrics.umpyre_stats.docs_lines,55258
+metrics.umpyre_stats.function_lines,178072
+metrics.umpyre_stats.empty_lines_ratio,0.1376740676752158
+metrics.umpyre_stats.comment_lines_ratio,0.06075898153666151
+metrics.umpyre_stats.function_lines_ratio,0.48679354630596544
+metrics.umpyre_stats.mean_lines_per_function,15.70992501102779
 metrics.umpyre_stats.files_analyzed,897
 metrics.umpyre_stats.pypi_version,0.1.15
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-08T12:44:52Z
+metrics.workflow_status.last_success_timestamp,2026-12-08T12:45:09Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/48062559704
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/48062569906
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -36,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,4.067343711853027
+collection_duration_seconds,5.0542731285095215
