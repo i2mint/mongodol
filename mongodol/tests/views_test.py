@@ -288,3 +288,44 @@ def test_items_contract_with_a_nested_non_id_key(getitem_projection):
         assert list(s.items()) == [(k, s[k]) for k in s]
     finally:
         mgc.drop()
+
+
+@pytest.mark.parametrize(
+    "iter_projection",
+    [("_id",), ("name",), ("name", "age"), {"name": 1, "_id": 0}, {"name": True}],
+)
+@pytest.mark.parametrize(
+    "getitem_projection",
+    [
+        None,
+        {"name": 1, "_id": 0},
+        {"age": 1, "_id": 0},
+        {"age": 1},
+        {"_id": 0},
+        {"name": 0},
+        {"a.c": 1, "_id": 0},
+        ("age",),
+        {"_id": 1},
+    ],
+)
+def test_items_agree_with_iter_and_getitem_for_every_projection_pair(
+    iter_projection, getitem_projection
+):
+    """``items()`` is ``(k, s[k]) for k in s``, whatever the two projections (#23)."""
+    mgc = get_test_collection_object(collection_name=TEST_COLLECTION_NAME + "_pairs")
+    mgc.delete_many({})
+    mgc.insert_many(
+        [
+            {"_id": 1, "name": "M", "age": 42, "a": {"b": 1, "c": 2}},
+            {"_id": 2, "name": "K", "age": 43, "a": {"b": 3, "c": 4}},
+        ]
+    )
+    try:
+        s = MongoCollectionFirstDocPersister(
+            mgc,
+            iter_projection=iter_projection,
+            getitem_projection=getitem_projection,
+        )
+        assert list(s.items()) == [(k, s[k]) for k in s]
+    finally:
+        mgc.drop()
