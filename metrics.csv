@@ -1,8 +1,12 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-08T12:49:37.161744Z
-commit_sha,4d87252c63ccf6e157067191ae9f6120e393a0c3
-commit_message,Merge 144fed5148da16b3809b359fda35c884a18af338 into c7f9e0c28b3f0e55a9e6043721c96fb353690b85
+timestamp,2026-12-08T12:58:03.371743Z
+commit_sha,ae5417d9d49cbf0620ab0e512b48d30c30f13c82
+commit_message,"items(): exclusion and None iteration projections, and operator value projections (#28)
+
+* items(): exclusion and None iteration projections, and operator value projections (#27)
+
+* items(): fall back to per-key reads when keys lack the whole _id; encode _id with the collection codec"
 python_version,3.10
 metrics.umpyre_stats.num_functions,11335
 metrics.umpyre_stats.num_classes,2448
@@ -18,9 +22,9 @@ metrics.umpyre_stats.mean_lines_per_function,15.70992501102779
 metrics.umpyre_stats.files_analyzed,897
 metrics.umpyre_stats.pypi_version,0.1.15
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-08T12:45:09Z
+metrics.workflow_status.last_success_timestamp,2026-12-08T12:49:45Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/48062569906
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/48063381094
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,0.0
 metrics.wily.maintainability_index,0.0
@@ -36,4 +40,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,5.139666318893433
+collection_duration_seconds,4.058458566665649
