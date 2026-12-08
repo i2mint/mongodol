@@ -16,7 +16,11 @@ from operator import itemgetter
 import pytest
 from dol import filt_iter, wrap_kvs
 
-from mongodol.base import MongoBaseStore, MongoCollectionReader
+from mongodol.base import (
+    MongoBaseStore,
+    MongoCollectionFieldsReader,
+    MongoCollectionReader,
+)
 from mongodol.stores import (
     MongoCollectionFirstDocPersister,
     MongoCollectionMultipleDocsPersister,
@@ -329,3 +333,24 @@ def test_items_agree_with_iter_and_getitem_for_every_projection_pair(
         assert list(s.items()) == [(k, s[k]) for k in s]
     finally:
         mgc.drop()
+
+
+@pytest.mark.parametrize(
+    "key_fields", ["name", ("name",), {"name": True}, {"name": True, "_id": False}]
+)
+def test_fields_reader_items_agree_with_iter_and_getitem(key_fields):
+    mgc = get_test_collection_object(collection_name=TEST_COLLECTION_NAME + "_fields")
+    mgc.delete_many({})
+    mgc.insert_many([{"_id": 1, "name": "M", "age": 42}])
+    try:
+        s = MongoCollectionFieldsReader(mgc, key_fields=key_fields, val_fields=("age",))
+        # this base reader's s[k] is a cursor, not a doc
+        assert list(s.items()) == [(k, next(s[k])) for k in s]
+    finally:
+        mgc.drop()
+
+
+def test_key_fields_lists_only_the_fields_asked_for():
+    mgc = get_test_collection_object(collection_name=TEST_COLLECTION_NAME + "_fields")
+    s = MongoCollectionFirstDocPersister(mgc, iter_projection={"name": 1})
+    assert s.key_fields == ("name",)

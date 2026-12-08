@@ -357,7 +357,7 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
             projection=self._items_projection,
             **self._mgc_find_kwargs,
         )
-        key_fields = self.key_fields
+        key_fields = self._iter_key_fields
         not_in_values = self._read_fields_not_in_values
         excluded_inside_keys = self._exclusions_inside_key_fields
         for doc in cursor:
@@ -378,7 +378,8 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         return tuple(
             path
             for path, value in projection_leaves(gp)
-            if not value and any(path.startswith(key + ".") for key in self.key_fields)
+            if not value
+            and any(path.startswith(key + ".") for key in self._iter_key_fields)
         )
 
     @cached_property
@@ -390,7 +391,7 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         """
         return tuple(
             field
-            for field in dict.fromkeys((*self.key_fields, ID))
+            for field in dict.fromkeys((*self._iter_key_fields, ID))
             if not projection_returns_field(self._getitem_projection, field)
         )
 
@@ -412,7 +413,8 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
                 path: value
                 for path, value in dict(projection_leaves(getitem_projection)).items()
                 if not any(
-                    path == key or path.startswith(key + ".") for key in self.key_fields
+                    path == key or path.startswith(key + ".")
+                    for key in self._iter_key_fields
                 )
             }
             return kept_exclusions or None
@@ -430,9 +432,17 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
     def key_fields(self):
         """The field names (from ``iter_projection``) that make up a key."""
         _iter_projection = normalize_projection(self._iter_projection)
-        fields = tuple(field for field, flag in _iter_projection.items() if flag)
-        # Mongo returns _id unless told not to, so ``__iter__``'s keys carry it.
-        if fields and ID not in _iter_projection:
+        return tuple(field for field, flag in _iter_projection.items() if flag)
+
+    @cached_property
+    def _iter_key_fields(self):
+        """The fields of the keys ``__iter__`` yields: those ``iter_projection`` asks
+        for, plus ``_id``, which mongo returns unless told not to. (Read from the
+        projection, not from ``key_fields``, which a subclass may set to any spec.)
+        """
+        projection = normalize_projection(self._iter_projection)
+        fields = tuple(field for field, flag in projection.items() if flag)
+        if fields and ID not in projection:
             fields = (ID, *fields)
         return fields
 
