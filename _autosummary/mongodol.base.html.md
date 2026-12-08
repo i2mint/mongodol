@@ -324,9 +324,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 

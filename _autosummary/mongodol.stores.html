@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=468bc497"></script>
+    <script src="../_static/documentation_options.js?v=e2f3408e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.14" />
+  <meta name="docsearch:version" content="0.1.15" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -502,9 +502,15 @@ The class bool is a subclass of the class int, and cannot be subclassed.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.stores.MongoCollectionFirstDocPersister.iter_items">
 <span class="sig-name descname"><span class="pre">iter_items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.stores.MongoCollectionFirstDocPersister.iter_items" title="Link to this definition">#</a></dt>
-<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key is the
-doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it (so key
-fields that projection returns stay in the value, the others are stripped).</p>
+<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs, usually in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key
+is the doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it
+(so key fields that projection returns stay in the value, the others are stripped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="mongodol.views.html#mongodol.views.NoBulkReadPath" title="mongodol.views.NoBulkReadPath"><strong>NoBulkReadPath</strong></a> – when no bulk read can match the per-key reads, so that
+<code class="docutils literal notranslate"><span class="pre">items()</span></code> falls back to those. Raised here, before any iteration.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -607,9 +613,15 @@ doesn’t raise; it just returns the first match found:</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.stores.MongoCollectionFirstDocReader.iter_items">
 <span class="sig-name descname"><span class="pre">iter_items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.stores.MongoCollectionFirstDocReader.iter_items" title="Link to this definition">#</a></dt>
-<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key is the
-doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it (so key
-fields that projection returns stay in the value, the others are stripped).</p>
+<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs, usually in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key
+is the doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it
+(so key fields that projection returns stay in the value, the others are stripped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="mongodol.views.html#mongodol.views.NoBulkReadPath" title="mongodol.views.NoBulkReadPath"><strong>NoBulkReadPath</strong></a> – when no bulk read can match the per-key reads, so that
+<code class="docutils literal notranslate"><span class="pre">items()</span></code> falls back to those. Raised here, before any iteration.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -725,9 +737,15 @@ The class bool is a subclass of the class int, and cannot be subclassed.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.stores.MongoCollectionMultipleDocsPersister.iter_items">
 <span class="sig-name descname"><span class="pre">iter_items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.stores.MongoCollectionMultipleDocsPersister.iter_items" title="Link to this definition">#</a></dt>
-<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key is the
-doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it (so key
-fields that projection returns stay in the value, the others are stripped).</p>
+<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs, usually in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key
+is the doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it
+(so key fields that projection returns stay in the value, the others are stripped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="mongodol.views.html#mongodol.views.NoBulkReadPath" title="mongodol.views.NoBulkReadPath"><strong>NoBulkReadPath</strong></a> – when no bulk read can match the per-key reads, so that
+<code class="docutils literal notranslate"><span class="pre">items()</span></code> falls back to those. Raised here, before any iteration.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -824,9 +842,15 @@ If no docs match, will return an empty list.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.stores.MongoCollectionMultipleDocsReader.iter_items">
 <span class="sig-name descname"><span class="pre">iter_items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.stores.MongoCollectionMultipleDocsReader.iter_items" title="Link to this definition">#</a></dt>
-<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key is the
-doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it (so key
-fields that projection returns stay in the value, the others are stripped).</p>
+<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs, usually in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key
+is the doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it
+(so key fields that projection returns stay in the value, the others are stripped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="mongodol.views.html#mongodol.views.NoBulkReadPath" title="mongodol.views.NoBulkReadPath"><strong>NoBulkReadPath</strong></a> – when no bulk read can match the per-key reads, so that
+<code class="docutils literal notranslate"><span class="pre">items()</span></code> falls back to those. Raised here, before any iteration.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -968,9 +992,15 @@ The class bool is a subclass of the class int, and cannot be subclassed.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.stores.MongoCollectionUniqueDocPersister.iter_items">
 <span class="sig-name descname"><span class="pre">iter_items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.stores.MongoCollectionUniqueDocPersister.iter_items" title="Link to this definition">#</a></dt>
-<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key is the
-doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it (so key
-fields that projection returns stay in the value, the others are stripped).</p>
+<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs, usually in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key
+is the doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it
+(so key fields that projection returns stay in the value, the others are stripped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="mongodol.views.html#mongodol.views.NoBulkReadPath" title="mongodol.views.NoBulkReadPath"><strong>NoBulkReadPath</strong></a> – when no bulk read can match the per-key reads, so that
+<code class="docutils literal notranslate"><span class="pre">items()</span></code> falls back to those. Raised here, before any iteration.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -1076,9 +1106,15 @@ so though getting the value for {‘s’: ‘a’} won’t be a problem:</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.stores.MongoCollectionUniqueDocReader.iter_items">
 <span class="sig-name descname"><span class="pre">iter_items</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.stores.MongoCollectionUniqueDocReader.iter_items" title="Link to this definition">#</a></dt>
-<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key is the
-doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it (so key
-fields that projection returns stay in the value, the others are stripped).</p>
+<dd><p>Bulk-read all <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> pairs, usually in a single <code class="docutils literal notranslate"><span class="pre">find</span></code> query: the key
+is the doc’s key fields, the value is the doc as <code class="docutils literal notranslate"><span class="pre">getitem_projection</span></code> returns it
+(so key fields that projection returns stay in the value, the others are stripped).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="mongodol.views.html#mongodol.views.NoBulkReadPath" title="mongodol.views.NoBulkReadPath"><strong>NoBulkReadPath</strong></a> – when no bulk read can match the per-key reads, so that
+<code class="docutils literal notranslate"><span class="pre">items()</span></code> falls back to those. Raised here, before any iteration.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">

@@ -1,4 +1,4 @@
-> built 2026-12-08 10:42 UTC from c357ffe (master) · mongodol 0.1.14. Details: build_info.json
+> built 2026-12-08 12:58 UTC from ae5417d (master) · mongodol 0.1.15. Details: build_info.json
 
 # index.html.md
 
@@ -523,9 +523,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -807,9 +811,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -887,9 +895,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -976,9 +988,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -1047,9 +1063,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -1154,9 +1174,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -1238,9 +1262,13 @@ Make an instance from db/collection names and connection params, instead of a li
 
 #### iter_items()
 
-Bulk-read all `(key, value)` pairs in a single `find` query: the key is the
-doc’s key fields, the value is the doc as `getitem_projection` returns it (so key
-fields that projection returns stay in the value, the others are stripped).
+Bulk-read all `(key, value)` pairs, usually in a single `find` query: the key
+is the doc’s key fields, the value is the doc as `getitem_projection` returns it
+(so key fields that projection returns stay in the value, the others are stripped).
+
+* **Raises:**
+  [**NoBulkReadPath**](_autosummary/mongodol.views.html.md#mongodol.views.NoBulkReadPath) – when no bulk read can match the per-key reads, so that
+  `items()` falls back to those. Raised here, before any iteration.
 
 #### iter_values()
 
@@ -2450,18 +2478,18 @@ True
 
 # About this build
 
-This documentation was built on **2026-12-08 10:42 UTC** from commit <a href="https://github.com/i2mint/mongodol/commit/c357ffe04c488bd6caaed003bb14e78e4690f7b7"><code>c357ffe</code></a> on branch <code>master</code>, for **mongodol 0.1.14** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-08 12:58 UTC** from commit <a href="https://github.com/i2mint/mongodol/commit/ae5417d9d49cbf0620ab0e512b48d30c30f13c82"><code>ae5417d</code></a> on branch <code>master</code>, for **mongodol 0.1.15** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.14) is behind the latest release on PyPI (0.1.15): `pip install mongodol` gives newer code than these docs describe.
+- The documented version (0.1.15) is behind the latest release on PyPI (0.1.16): `pip install mongodol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/mongodol/commit/c357ffe04c488bd6caaed003bb14e78e4690f7b7"><code>c357ffe04c488bd6caaed003bb14e78e4690f7b7</code></a> |
+| Commit              | <a href="https://github.com/i2mint/mongodol/commit/ae5417d9d49cbf0620ab0e512b48d30c30f13c82"><code>ae5417d9d49cbf0620ab0e512b48d30c30f13c82</code></a> |
 | Branch              | <code>master</code>                                                                                                                                    |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -2472,9 +2500,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/mongodol</code>                                                               |
-| Run          | <a href="https://github.com/i2mint/mongodol/actions/runs/48042192201">48042192201</a>      |
+| Run          | <a href="https://github.com/i2mint/mongodol/actions/runs/48064861451">48064861451</a>      |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>c357ffe04c488bd6caaed003bb14e78e4690f7b7</code> (in the history of the built commit) |
+| Event commit | <code>ae5417d9d49cbf0620ab0e512b48d30c30f13c82</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -2499,13 +2527,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mongodol/0.1.15/">0.1.15</a>, newer than the documented version (0.1.14).
+Latest release: <a href="https://pypi.org/project/mongodol/0.1.16/">0.1.16</a>, newer than the documented version (0.1.15).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/mongodol && cd mongodol
-git checkout c357ffe04c488bd6caaed003bb14e78e4690f7b7
+git checkout ae5417d9d49cbf0620ab0e512b48d30c30f13c82
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

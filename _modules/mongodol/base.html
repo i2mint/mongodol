@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=468bc497"></script>
+    <script src="../../_static/documentation_options.js?v=e2f3408e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.14" />
+  <meta name="docsearch:version" content="0.1.15" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -705,6 +705,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChainMap</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">islice</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dol.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Store</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">bson</span>
@@ -729,6 +730,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mongodol.views</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">MongoItemsView</span><span class="p">,</span>
     <span class="n">MongoValuesView</span><span class="p">,</span>
+    <span class="n">NoBulkReadPath</span><span class="p">,</span>
     <span class="n">bulk_items</span><span class="p">,</span>
     <span class="n">bulk_values</span><span class="p">,</span>
 <span class="p">)</span>
@@ -1067,10 +1069,21 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="MongoCollectionReader.iter_items">
 <a class="viewcode-back" href="../../_autosummary/mongodol.base.html#mongodol.base.MongoCollectionReader.iter_items">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">iter_items</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Bulk-read all ``(key, value)`` pairs in a single ``find`` query: the key is the</span>
-<span class="sd">        doc's key fields, the value is the doc as ``getitem_projection`` returns it (so key</span>
-<span class="sd">        fields that projection returns stay in the value, the others are stripped).</span>
+<span class="w">        </span><span class="sd">"""Bulk-read all ``(key, value)`` pairs, usually in a single ``find`` query: the key</span>
+<span class="sd">        is the doc's key fields, the value is the doc as ``getitem_projection`` returns it</span>
+<span class="sd">        (so key fields that projection returns stay in the value, the others are stripped).</span>
+
+<span class="sd">        :raises NoBulkReadPath: when no bulk read can match the per-key reads, so that</span>
+<span class="sd">            ``items()`` falls back to those. Raised here, before any iteration.</span>
 <span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_items_need_two_reads</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_iter_items_in_one_read</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_items_can_join_on_id</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">NoBulkReadPath</span><span class="p">(</span><span class="s2">"These keys do not identify their document by _id"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_iter_items_joined_on_id</span><span class="p">()</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_iter_items_in_one_read</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="n">cursor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mgc</span><span class="o">.</span><span class="n">find</span><span class="p">(</span>
             <span class="nb">filter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">filter</span><span class="p">,</span>
             <span class="n">projection</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_items_projection</span><span class="p">,</span>
@@ -1085,8 +1098,87 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">doc</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">excluded_inside_keys</span><span class="p">:</span>
                 <span class="n">doc</span> <span class="o">=</span> <span class="n">_without_paths</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">excluded_inside_keys</span><span class="p">)</span>
-            <span class="k">yield</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span></div>
+            <span class="k">yield</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">doc</span><span class="p">)</span>
 
+    <span class="nd">@cached_property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_items_need_two_reads</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether one read cannot give both keys and values: the keys are not a list of</span>
+<span class="sd">        named fields (``None`` or an exclusion ``iter_projection``), or the values use a</span>
+<span class="sd">        projection operator (``$slice``...), which does not merge with another projection.</span>
+<span class="sd">        """</span>
+        <span class="n">iter_projection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_iter_projection</span>
+        <span class="k">if</span> <span class="n">iter_projection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">is_exclusion_projection</span><span class="p">(</span><span class="n">normalize_projection</span><span class="p">(</span><span class="n">iter_projection</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="nb">any</span><span class="p">(</span>
+            <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">int</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">projection_leaves</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_getitem_projection</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="p">)</span>
+
+    <span class="nd">@cached_property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_items_can_join_on_id</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether every key holds its document's whole ``_id``. Without it, ``self[k]``</span>
+<span class="sd">        picks (or refuses) among all documents matching ``k``, which a join cannot copy.</span>
+<span class="sd">        """</span>
+        <span class="n">projections</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_iter_projection</span> <span class="ow">or</span> <span class="p">{},</span> <span class="bp">self</span><span class="o">.</span><span class="n">_getitem_projection</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="nb">bool</span><span class="p">(</span><span class="n">projections</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ID</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span>
+                <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">ID</span> <span class="o">+</span> <span class="s2">"."</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">projection</span> <span class="ow">in</span> <span class="n">projections</span>
+                <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">projection_leaves</span><span class="p">(</span><span class="n">projection</span><span class="p">)</span>
+            <span class="p">)</span>
+            <span class="ow">and</span> <span class="ow">not</span> <span class="p">{</span><span class="s2">"return_key"</span><span class="p">,</span> <span class="s2">"show_record_id"</span><span class="p">}</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_mgc_find_kwargs</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_iter_items_joined_on_id</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1000</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""``iter_items`` as two reads, keys then values, joined on ``_id``: the server</span>
+<span class="sd">        applies each projection itself."""</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">with_id</span><span class="p">(</span><span class="n">projection</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">"""``projection``, but returning ``_id`` (``None``: the whole document)."""</span>
+            <span class="k">if</span> <span class="n">projection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">projection</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="n">ID</span> <span class="ow">or</span> <span class="n">v</span><span class="p">}</span> <span class="ow">or</span> <span class="kc">None</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">returns_id</span><span class="p">(</span><span class="n">projection</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">projection</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">projection</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ID</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+
+        <span class="n">codec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mgc</span><span class="o">.</span><span class="n">codec_options</span>  <span class="c1"># keeps any custom types of the collection</span>
+        <span class="k">if</span> <span class="n">codec</span><span class="o">.</span><span class="n">uuid_representation</span> <span class="o">==</span> <span class="n">UuidRepresentation</span><span class="o">.</span><span class="n">UNSPECIFIED</span><span class="p">:</span>
+            <span class="n">codec</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">with_options</span><span class="p">(</span><span class="n">uuid_representation</span><span class="o">=</span><span class="n">UuidRepresentation</span><span class="o">.</span><span class="n">STANDARD</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">id_of</span><span class="p">(</span><span class="n">doc</span><span class="p">):</span>  <span class="c1"># as bytes: an _id may be an unhashable document</span>
+            <span class="k">return</span> <span class="n">bson</span><span class="o">.</span><span class="n">encode</span><span class="p">({</span><span class="n">ID</span><span class="p">:</span> <span class="n">doc</span><span class="p">[</span><span class="n">ID</span><span class="p">]},</span> <span class="n">codec_options</span><span class="o">=</span><span class="n">codec</span><span class="p">)</span>
+
+        <span class="n">keys</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mgc</span><span class="o">.</span><span class="n">find</span><span class="p">(</span>
+            <span class="nb">filter</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">filter</span><span class="p">,</span>
+            <span class="n">projection</span><span class="o">=</span><span class="n">with_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_iter_projection</span><span class="p">),</span>
+            <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_mgc_find_kwargs</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">read_kwargs</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">k</span><span class="p">:</span> <span class="n">v</span>
+            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mgc_find_kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"skip"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">,</span> <span class="s2">"sort"</span><span class="p">)</span>  <span class="c1"># the keys read already applied them</span>
+        <span class="p">}</span>
+        <span class="k">while</span> <span class="n">batch</span> <span class="o">:=</span> <span class="nb">list</span><span class="p">(</span><span class="n">islice</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">)):</span>
+            <span class="n">among</span> <span class="o">=</span> <span class="p">{</span><span class="n">ID</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$in"</span><span class="p">:</span> <span class="p">[</span><span class="n">doc</span><span class="p">[</span><span class="n">ID</span><span class="p">]</span> <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]}}</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="n">id_of</span><span class="p">(</span><span class="n">doc</span><span class="p">):</span> <span class="n">doc</span>
+                <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">mgc</span><span class="o">.</span><span class="n">find</span><span class="p">(</span>
+                    <span class="nb">filter</span><span class="o">=</span><span class="p">{</span><span class="s2">"$and"</span><span class="p">:</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">filter</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">among</span><span class="p">]},</span>
+                    <span class="n">projection</span><span class="o">=</span><span class="n">with_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_getitem_projection</span><span class="p">),</span>
+                    <span class="o">**</span><span class="n">read_kwargs</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">}</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">id_of</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># deleted between the two reads</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">returns_id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_getitem_projection</span><span class="p">):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="n">ID</span><span class="p">}</span>
+                <span class="k">yield</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 
     <span class="nd">@cached_property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_exclusions_inside_key_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
