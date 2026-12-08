@@ -5,6 +5,7 @@ from functools import wraps, cached_property
 from typing import Optional, Union
 from collections.abc import Mapping
 from collections import ChainMap
+from itertools import islice
 from dol.base import Store
 
 import bson
@@ -29,6 +30,7 @@ from mongodol.util import (
 from mongodol.views import (
     MongoItemsView,
     MongoValuesView,
+    NoBulkReadPath,
     bulk_items,
     bulk_values,
 )
@@ -348,10 +350,20 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         return next(cursor, end_of_cursor) is not end_of_cursor
 
     def iter_items(self):
-        """Bulk-read all ``(key, value)`` pairs in a single ``find`` query: the key is the
-        doc's key fields, the value is the doc as ``getitem_projection`` returns it (so key
-        fields that projection returns stay in the value, the others are stripped).
+        """Bulk-read all ``(key, value)`` pairs, usually in a single ``find`` query: the key
+        is the doc's key fields, the value is the doc as ``getitem_projection`` returns it
+        (so key fields that projection returns stay in the value, the others are stripped).
+
+        :raises NoBulkReadPath: when no bulk read can match the per-key reads, so that
+            ``items()`` falls back to those. Raised here, before any iteration.
         """
+        if not self._items_need_two_reads:
+            return self._iter_items_in_one_read()
+        if not self._items_can_join_on_id:
+            raise NoBulkReadPath("These keys do not identify their document by _id")
+        return self._iter_items_joined_on_id()
+
+    def _iter_items_in_one_read(self):
         cursor = self.mgc.find(
             filter=self.filter,
             projection=self._items_projection,
@@ -367,6 +379,86 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
             if excluded_inside_keys:
                 doc = _without_paths(doc, excluded_inside_keys)
             yield (key, doc)
+
+    @cached_property
+    def _items_need_two_reads(self) -> bool:
+        """Whether one read cannot give both keys and values: the keys are not a list of
+        named fields (``None`` or an exclusion ``iter_projection``), or the values use a
+        projection operator (``$slice``...), which does not merge with another projection.
+        """
+        iter_projection = self._iter_projection
+        if iter_projection is None:
+            return True
+        if is_exclusion_projection(normalize_projection(iter_projection)):
+            return True
+        return any(
+            not isinstance(value, (bool, int))
+            for _, value in projection_leaves(self._getitem_projection or {})
+        )
+
+    @cached_property
+    def _items_can_join_on_id(self) -> bool:
+        """Whether every key holds its document's whole ``_id``. Without it, ``self[k]``
+        picks (or refuses) among all documents matching ``k``, which a join cannot copy.
+        """
+        projections = (self._iter_projection or {}, self._getitem_projection or {})
+        return (
+            bool(projections[0].get(ID, True))
+            and not any(
+                path.startswith(ID + ".")
+                for projection in projections
+                for path, _ in projection_leaves(projection)
+            )
+            and not {"return_key", "show_record_id"} & set(self._mgc_find_kwargs)
+        )
+
+    def _iter_items_joined_on_id(self, *, batch_size: int = 1000):
+        """``iter_items`` as two reads, keys then values, joined on ``_id``: the server
+        applies each projection itself."""
+
+        def with_id(projection):
+            """``projection``, but returning ``_id`` (``None``: the whole document)."""
+            if projection is None:
+                return None
+            return {k: v for k, v in projection.items() if k != ID or v} or None
+
+        def returns_id(projection):
+            return projection is None or bool(dict(projection).get(ID, True))
+
+        codec = self.mgc.codec_options  # keeps any custom types of the collection
+        if codec.uuid_representation == UuidRepresentation.UNSPECIFIED:
+            codec = codec.with_options(uuid_representation=UuidRepresentation.STANDARD)
+
+        def id_of(doc):  # as bytes: an _id may be an unhashable document
+            return bson.encode({ID: doc[ID]}, codec_options=codec)
+
+        keys = self.mgc.find(
+            filter=self.filter,
+            projection=with_id(self._iter_projection),
+            **self._mgc_find_kwargs,
+        )
+        read_kwargs = {
+            k: v
+            for k, v in self._mgc_find_kwargs.items()
+            if k not in ("skip", "limit", "sort")  # the keys read already applied them
+        }
+        while batch := list(islice(keys, batch_size)):
+            among = {ID: {"$in": [doc[ID] for doc in batch]}}
+            values = {
+                id_of(doc): doc
+                for doc in self.mgc.find(
+                    filter={"$and": [self.filter or {}, among]},
+                    projection=with_id(self._getitem_projection),
+                    **read_kwargs,
+                )
+            }
+            for key in batch:
+                value = values.get(id_of(key))
+                if value is None:  # deleted between the two reads
+                    continue
+                if not returns_id(self._getitem_projection):
+                    value = {k: v for k, v in value.items() if k != ID}
+                yield (key, value)
 
     @cached_property
     def _exclusions_inside_key_fields(self):

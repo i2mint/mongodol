@@ -13,7 +13,11 @@ They are easy to break in mongodol because its views take a *bulk-read* fast pat
 
 from operator import itemgetter
 
+import uuid
+
 import pytest
+from bson.binary import UuidRepresentation
+from bson.codec_options import CodecOptions
 from dol import filt_iter, wrap_kvs
 
 from mongodol.base import (
@@ -330,6 +334,70 @@ def test_items_agree_with_iter_and_getitem_for_every_projection_pair(
             iter_projection=iter_projection,
             getitem_projection=getitem_projection,
         )
+        assert list(s.items()) == [(k, s[k]) for k in s]
+    finally:
+        mgc.drop()
+
+
+@pytest.mark.parametrize(
+    "iter_projection, getitem_projection",
+    [
+        ({"_id": 0}, None),
+        ({"_id": 0}, ("age",)),
+        ({"age": 0}, None),
+        ({"age": 0, "_id": 1}, {"name": 1, "_id": 0}),
+        (None, None),
+        (None, ("age",)),
+        (("name",), {"arr": {"$slice": 1}}),
+        (("name",), {"arr": {"$slice": 1}, "age": 1, "_id": 0}),
+        ({"age": 0}, {"arr": {"$slice": -1}}),
+        ({"_id.x": 0}, None),
+        (None, {"_id.x": 1, "arr": {"$slice": 1}}),
+    ],
+)
+def test_items_agree_for_exclusion_none_and_operator_projections(
+    iter_projection, getitem_projection
+):
+    mgc = get_test_collection_object(collection_name=TEST_COLLECTION_NAME + "_excl")
+    mgc.delete_many({})
+    mgc.insert_many(
+        [
+            {"_id": 1, "name": "M", "age": 42, "arr": [1, 2]},
+            {"_id": 2, "name": "K", "age": 43, "arr": [3, 4]},
+        ]
+    )
+    try:
+        s = MongoCollectionFirstDocPersister(
+            mgc,
+            iter_projection=iter_projection,
+            getitem_projection=getitem_projection,
+        )
+        assert list(s.items()) == [(k, s[k]) for k in s]
+    finally:
+        mgc.drop()
+
+
+def test_items_agree_when_keys_without_id_match_several_documents():
+    mgc = get_test_collection_object(collection_name=TEST_COLLECTION_NAME + "_dup")
+    mgc.delete_many({})
+    mgc.insert_many([{"_id": 2, "name": "M", "age": 5}, {"_id": 1, "name": "M"}])
+    try:
+        s = MongoCollectionFirstDocPersister(mgc, iter_projection={"_id": 0})
+        assert list(s.items()) == [(k, s[k]) for k in s]
+    finally:
+        mgc.drop()
+
+
+def test_items_joined_on_a_uuid_id():
+    mgc = get_test_collection_object(
+        collection_name=TEST_COLLECTION_NAME + "_uuid"
+    ).with_options(
+        codec_options=CodecOptions(uuid_representation=UuidRepresentation.STANDARD)
+    )
+    mgc.delete_many({})
+    mgc.insert_one({"_id": uuid.uuid4(), "name": "M"})
+    try:
+        s = MongoCollectionFirstDocPersister(mgc, iter_projection=None)
         assert list(s.items()) == [(k, s[k]) for k in s]
     finally:
         mgc.drop()
