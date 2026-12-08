@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 5.0542731285095215,
-  "commit_message": "items(): fall back to per-key reads when keys lack the whole _id; encode _id with the collection codec",
-  "commit_sha": "144fed5148da16b3809b359fda35c884a18af338",
+  "collection_duration_seconds": 5.139666318893433,
+  "commit_message": "Merge 144fed5148da16b3809b359fda35c884a18af338 into c7f9e0c28b3f0e55a9e6043721c96fb353690b85",
+  "commit_sha": "4d87252c63ccf6e157067191ae9f6120e393a0c3",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -42,6 +42,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-08T12:49:30.932247Z",
+  "timestamp": "2026-12-08T12:49:37.161744Z",
   "workflow_status": {}
 }

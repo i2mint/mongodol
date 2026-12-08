@@ -1,8 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-08T12:49:30.932247Z
-commit_sha,144fed5148da16b3809b359fda35c884a18af338
-commit_message,items(): fall back to per-key reads when keys lack the whole _id; encode _id with the collection codec
+timestamp,2026-12-08T12:49:37.161744Z
+commit_sha,4d87252c63ccf6e157067191ae9f6120e393a0c3
+commit_message,Merge 144fed5148da16b3809b359fda35c884a18af338 into c7f9e0c28b3f0e55a9e6043721c96fb353690b85
 python_version,3.10
 metrics.umpyre_stats.num_functions,11335
 metrics.umpyre_stats.num_classes,2448
@@ -36,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,5.0542731285095215
+collection_duration_seconds,5.139666318893433
