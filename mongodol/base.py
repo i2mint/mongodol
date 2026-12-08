@@ -357,13 +357,13 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
             projection=self._items_projection,
             **self._mgc_find_kwargs,
         )
-        key_fields = self.key_fields
-        not_in_values = self._key_fields_not_in_values
+        key_fields = self._iter_key_fields
+        not_in_values = self._read_fields_not_in_values
         excluded_inside_keys = self._exclusions_inside_key_fields
         for doc in cursor:
             key = {k: doc[k] for k in key_fields}
             for k in not_in_values:
-                del doc[k]
+                doc.pop(k, None)
             if excluded_inside_keys:
                 doc = _without_paths(doc, excluded_inside_keys)
             yield (key, doc)
@@ -378,17 +378,20 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         return tuple(
             path
             for path, value in projection_leaves(gp)
-            if not value and any(path.startswith(key + ".") for key in self.key_fields)
+            if not value
+            and any(path.startswith(key + ".") for key in self._iter_key_fields)
         )
 
     @cached_property
-    def _key_fields_not_in_values(self):
-        """The key fields ``__getitem__`` does not return, so ``items()`` strips them from
-        its values -- and only those, so that ``dict(items())[k] == self[k]`` (see #9).
+    def _read_fields_not_in_values(self):
+        """The fields ``iter_items`` reads but ``__getitem__`` does not return, so
+        ``items()`` strips them from its values -- and only those, so that
+        ``dict(items())[k] == self[k]`` (see #9). These are key fields, and ``_id``,
+        which merging the two projections turns back on (see #23).
         """
         return tuple(
             field
-            for field in self.key_fields
+            for field in dict.fromkeys((*self._iter_key_fields, ID))
             if not projection_returns_field(self._getitem_projection, field)
         )
 
@@ -410,7 +413,8 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
                 path: value
                 for path, value in dict(projection_leaves(getitem_projection)).items()
                 if not any(
-                    path == key or path.startswith(key + ".") for key in self.key_fields
+                    path == key or path.startswith(key + ".")
+                    for key in self._iter_key_fields
                 )
             }
             return kept_exclusions or None
@@ -428,9 +432,19 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
     def key_fields(self):
         """The field names (from ``iter_projection``) that make up a key."""
         _iter_projection = normalize_projection(self._iter_projection)
-        return tuple(
-            field for field in _iter_projection if _iter_projection[field] is True
-        )
+        return tuple(field for field, flag in _iter_projection.items() if flag)
+
+    @cached_property
+    def _iter_key_fields(self):
+        """The fields of the keys ``__iter__`` yields: those ``iter_projection`` asks
+        for, plus ``_id``, which mongo returns unless told not to. (Read from the
+        projection, not from ``key_fields``, which a subclass may set to any spec.)
+        """
+        projection = normalize_projection(self._iter_projection)
+        fields = tuple(field for field, flag in projection.items() if flag)
+        if fields and ID not in projection:
+            fields = (ID, *fields)
+        return fields
 
     @cached_property
     def val_fields(self):
