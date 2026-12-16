@@ -213,6 +213,8 @@ def _project_path(value, parts):
             return _MISSING
         return {part: child}
     if isinstance(value, list):
+        if not value:
+            return []
         projected = []
         found = False
         for item in value:
@@ -264,11 +266,16 @@ def _project_fields(doc, fields) -> dict:
     return projected
 
 
-def _without_paths(doc: dict, paths, *, prune_empty: bool = False) -> dict:
+def _without_paths(
+    doc: dict, paths, *, prune_empty: bool = False, value_projection=None
+) -> dict:
     """A copy of ``doc`` without the given dot-paths (copying only the dicts on them).
 
     With ``prune_empty``, dicts left empty by the removal go too, as a mongo
     projection that does not return the only field of a sub-document does.
+    Arrays keep their envelopes and element positions when ``value_projection``
+    returns a field under the same parent (mongo's inclusion projection keeps
+    ``{}`` placeholders for array elements without the projected field).
 
     >>> _without_paths({'a': {'x': 1, 'c': 2}, 'b': 3}, ['a.c'])
     {'a': {'x': 1}, 'b': 3}
@@ -277,39 +284,45 @@ def _without_paths(doc: dict, paths, *, prune_empty: bool = False) -> dict:
     """
     doc = dict(doc)
 
-    def remove_from_list(items, parts):
+    def keep_empty(prefix):
+        return value_projection is not None and projection_returns_field(
+            value_projection, ".".join(prefix)
+        )
+
+    def remove_from_list(items, parts, prefix):
         updated = []
         for item in items:
             if isinstance(item, Mapping):
                 child = dict(item)
-                remove(child, parts)
-                if prune_empty and not child:
+                remove(child, parts, prefix)
+                if prune_empty and not child and not keep_empty(prefix):
                     continue
                 updated.append(child)
             elif isinstance(item, list):
-                nested = remove_from_list(item, parts)
-                if prune_empty and not nested:
+                nested = remove_from_list(item, parts, prefix)
+                if prune_empty and not nested and not keep_empty(prefix):
                     continue
                 updated.append(nested)
             else:
                 updated.append(item)
         return updated
 
-    def remove(node, parts):
+    def remove(node, parts, prefix=()):
         if len(parts) == 1:
             node.pop(parts[0], None)
             return
+        field_prefix = prefix + (parts[0],)
         child = node.get(parts[0])
         if isinstance(child, Mapping):
             child = dict(child)
-            remove(child, parts[1:])
-            if prune_empty and not child:
+            remove(child, parts[1:], field_prefix)
+            if prune_empty and not child and not keep_empty(field_prefix):
                 node.pop(parts[0], None)
             else:
                 node[parts[0]] = child
         elif isinstance(child, list):
-            updated = remove_from_list(child, parts[1:])
-            if prune_empty and not updated:
+            updated = remove_from_list(child, parts[1:], field_prefix)
+            if prune_empty and not updated and not keep_empty(field_prefix):
                 node.pop(parts[0], None)
             else:
                 node[parts[0]] = updated
@@ -563,7 +576,12 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
                 # An exclusion value projection keeps the empty parent of an
                 # excluded dotted field (mongo returns ``{'a': {}}``), while an
                 # inclusion projection omits a parent it did not return.
-                doc = _without_paths(doc, dotted, prune_empty=not value_uses_exclusions)
+                doc = _without_paths(
+                    doc,
+                    dotted,
+                    prune_empty=not value_uses_exclusions,
+                    value_projection=self._getitem_projection,
+                )
             if excluded_inside_keys:
                 doc = _without_paths(doc, excluded_inside_keys)
             yield (key, doc)

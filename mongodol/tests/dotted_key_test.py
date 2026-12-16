@@ -234,6 +234,26 @@ def test_items_keeps_existing_empty_dotted_parent_document_in_key():
     assert list(s.items()) == [({"a": {}}, {"a": {}})]
 
 
+def test_items_keeps_empty_array_envelope_in_key():
+    doc = {"_id": 1, "a": []}
+    s, _ = _store(
+        [doc],
+        iter_projection={"a.b": True, "_id": False},
+        getitem_projection={"a.b": True, "_id": False},
+    )
+    assert list(s.items()) == [({"a": []}, {"a": []})]
+
+
+def test_items_preserves_array_positions_when_value_includes_other_array_field():
+    doc = {"_id": 1, "a": [{"b": 7}, {"b": 8, "c": 9}]}
+    s, _ = _store(
+        [doc],
+        iter_projection={"a.b": True, "_id": False},
+        getitem_projection={"a.c": True, "_id": False},
+    )
+    assert list(s.items()) == [({"a": [{"b": 7}, {"b": 8}]}, {"a": [{}, {"c": 9}]})]
+
+
 def test_dotted_key_query_preserves_unrelated_parent_subdocument_predicates():
     query = {"a": {"c": 2}}
     s, mgc = _store([], cls=MongoCollectionReader, iter_projection=("a.b",))
