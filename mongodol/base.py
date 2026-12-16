@@ -133,6 +133,10 @@ class MongoCollectionCollection(DolCollection):
         self._iter_projection = iter_projection
         self._mgc_find_kwargs = mgc_find_kwargs
 
+    def _key_query(self, k: Mapping) -> dict:
+        """The mongo query for key ``k``, with dotted key fields as dot paths."""
+        return _keys_query_for_mongo(k, getattr(self, "_iter_key_fields", ()))
+
     def _merge_with_filt(self, m: Mapping) -> dict:
         """:param args: dictionaries that are valid mongo queries
         :return:
@@ -160,7 +164,9 @@ class MongoCollectionCollection(DolCollection):
         return self.mgc.count_documents(**self._count_kwargs)
 
     def __contains__(self, k: dict):
-        cursor = self.mgc.find(self._merge_with_filt(k), projection=_ID_ONLY)
+        cursor = self.mgc.find(
+            self._merge_with_filt(self._key_query(k)), projection=_ID_ONLY
+        )
         return next(cursor, end_of_cursor) is not end_of_cursor
 
     @cached_property
@@ -184,24 +190,208 @@ class MongoCollectionCollection(DolCollection):
         )
 
 
-def _without_paths(doc: dict, paths) -> dict:
+_MISSING = object()
+
+
+def _project_path(value, parts):
+    """The projection of ``value`` at ``parts``, or ``_MISSING`` if absent.
+
+    Follows mongo's array projection shape: a dotted field through an array
+    stays an array of projected elements (``{'a': [{'b': 7}]}``), rather than
+    collapsing to no key.
+    """
+    if not parts:
+        return value
+    part = parts[0]
+    if isinstance(value, Mapping):
+        if part not in value:
+            return _MISSING
+        child = _project_path(value[part], parts[1:])
+        if child is _MISSING:
+            if isinstance(value[part], Mapping):
+                return {part: {}}
+            return _MISSING
+        return {part: child}
+    if isinstance(value, list):
+        if not value:
+            return []
+        projected = []
+        found = False
+        for item in value:
+            child = _project_path(item, parts)
+            if child is _MISSING:
+                projected.append({})
+            else:
+                projected.append(child)
+                found = True
+        return projected if found else _MISSING
+    return _MISSING
+
+
+def _merge_projected(target, source):
+    """Merge two projected field trees, merging arrays element by element."""
+    if isinstance(target, dict) and isinstance(source, dict):
+        for name, value in source.items():
+            if name in target:
+                target[name] = _merge_projected(target[name], value)
+            else:
+                target[name] = value
+        return target
+    if isinstance(target, list) and isinstance(source, list):
+        merged = []
+        for index in range(max(len(target), len(source))):
+            if index < len(target) and index < len(source):
+                merged.append(_merge_projected(target[index], source[index]))
+            elif index < len(target):
+                merged.append(target[index])
+            else:
+                merged.append(source[index])
+        return merged
+    if isinstance(target, dict) and not target:
+        return source
+    if isinstance(source, dict) and not source:
+        return target
+    return source
+
+
+def _project_fields(doc, fields) -> dict:
+    """The part of ``doc`` named by ``fields``, with dotted fields nested as mongo
+    returns them from a projection (``{'a': {'b': 1}}`` for ``'a.b'``), preserving
+    arrays along dotted paths."""
+    projected = {}
+    for field in fields:
+        contribution = _project_path(doc, field.split("."))
+        if contribution is not _MISSING:
+            projected = _merge_projected(projected, contribution)
+    return projected
+
+
+def _without_paths(
+    doc: dict, paths, *, prune_empty: bool = False, value_projection=None
+) -> dict:
     """A copy of ``doc`` without the given dot-paths (copying only the dicts on them).
+
+    With ``prune_empty``, dicts left empty by the removal go too, as a mongo
+    projection that does not return the only field of a sub-document does.
+    Arrays keep their envelopes and element positions when ``value_projection``
+    returns a field under the same parent (mongo's inclusion projection keeps
+    ``{}`` placeholders for array elements without the projected field).
 
     >>> _without_paths({'a': {'x': 1, 'c': 2}, 'b': 3}, ['a.c'])
     {'a': {'x': 1}, 'b': 3}
+    >>> _without_paths({'a': {'c': 2}}, ['a.c'], prune_empty=True)
+    {}
     """
     doc = dict(doc)
+
+    def keep_empty(prefix):
+        return value_projection is not None and projection_returns_field(
+            value_projection, ".".join(prefix)
+        )
+
+    def remove_from_list(items, parts, prefix):
+        updated = []
+        for item in items:
+            if isinstance(item, Mapping):
+                child = dict(item)
+                remove(child, parts, prefix)
+                if prune_empty and not child and not keep_empty(prefix):
+                    continue
+                updated.append(child)
+            elif isinstance(item, list):
+                nested = remove_from_list(item, parts, prefix)
+                if prune_empty and not nested and not keep_empty(prefix):
+                    continue
+                updated.append(nested)
+            else:
+                updated.append(item)
+        return updated
+
+    def remove(node, parts, prefix=()):
+        if len(parts) == 1:
+            node.pop(parts[0], None)
+            return
+        field_prefix = prefix + (parts[0],)
+        child = node.get(parts[0])
+        if isinstance(child, Mapping):
+            child = dict(child)
+            remove(child, parts[1:], field_prefix)
+            if prune_empty and not child and not keep_empty(field_prefix):
+                node.pop(parts[0], None)
+            else:
+                node[parts[0]] = child
+        elif isinstance(child, list):
+            updated = remove_from_list(child, parts[1:], field_prefix)
+            if prune_empty and not updated and not keep_empty(field_prefix):
+                node.pop(parts[0], None)
+            else:
+                node[parts[0]] = updated
+
     for path in paths:
-        *parents, leaf = path.split(".")
-        node = doc
-        for name in parents:
-            child = node.get(name)
-            if not isinstance(child, Mapping):
-                break
-            node[name] = node = dict(child)
-        else:
-            node.pop(leaf, None)
+        remove(doc, path.split("."))
     return doc
+
+
+def _keys_query_for_mongo(k: Mapping, key_fields) -> dict:
+    """``k`` ready to use as a mongo query.
+
+    A key field with a dot (``a.b``) comes back from a projection nested
+    (``{'a': {'b': 1}}``), so it must be turned back into a dot path for mongo
+    to match on the field and not on the whole ``a`` sub-document. Key fields
+    without a dot keep their value as is (a sub-document value stays an exact
+    match), and a leaf value is not descended into.
+    """
+    dotted = {field for field in key_fields if isinstance(field, str) and "." in field}
+    if not dotted:
+        return dict(k)
+    prefixes = set()
+    for path in dotted:
+        parts = path.split(".")
+        for i in range(1, len(parts)):
+            prefixes.add(".".join(parts[:i]))
+
+    pairs = []
+
+    def add(prefix, value):
+        pairs.append((prefix, value))
+
+    def relevant(path):
+        return path in dotted or path in prefixes
+
+    def walk(prefix, value):
+        if prefix in dotted:
+            add(prefix, value)
+        elif prefix in prefixes and isinstance(value, Mapping):
+            # An empty sub-document is an equality constraint, not a container
+            # with no dotted fields to visit; keep it as the predicate instead
+            # of dropping it. Operator expressions on a parent field (for
+            # example ``{"$exists": True}``) also target that field, so leave
+            # them intact instead of turning ``$exists`` into a dotted name.
+            if not value or _is_operator_expression(value):
+                add(prefix, value)
+            elif all(relevant(f"{prefix}.{name}") for name in value):
+                for name, sub in value.items():
+                    walk(f"{prefix}.{name}", sub)
+            else:
+                # The mapping carries predicates unrelated to the configured
+                # dotted fields; keep its exact-subdocument semantics instead
+                # of flattening sibling names into fields.
+                add(prefix, value)
+        else:
+            add(prefix, value)
+
+    for name, value in k.items():
+        if isinstance(name, str):
+            walk(name, value)
+        else:
+            add(name, value)
+
+    names = [name for name, _ in pairs]
+    if len(names) != len(set(names)):
+        # Distinct input predicates normalise to the same dot path. Keep both
+        # as conjuncts; a single mapping entry would silently drop one.
+        return {"$and": [{name: value} for name, value in pairs]}
+    return dict(pairs)
 
 
 class MongoCollectionReader(MongoCollectionCollection, KvReader):
@@ -317,7 +507,7 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
             f"k (key) must be a mapping (typically a dictionary). Was:\n\tk={k}"
         )
         return self.mgc.find(
-            filter=self._merge_with_filt(k),
+            filter=self._merge_with_filt(self._key_query(k)),
             projection=self._getitem_projection,
         )
 
@@ -343,7 +533,7 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         k, v = item
         # TODO: How do we have cursor return no data (here still has _id)
         cursor = self.mgc.find(
-            filter=dict(v, **self._merge_with_filt(k)),
+            filter=dict(v, **self._merge_with_filt(self._key_query(k))),
             projection=_ID_ONLY,
             **self._mgc_find_kwargs,
         )
@@ -372,10 +562,26 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         key_fields = self._iter_key_fields
         not_in_values = self._read_fields_not_in_values
         excluded_inside_keys = self._exclusions_inside_key_fields
+        value_uses_exclusions = (
+            isinstance(self._getitem_projection, Mapping)
+            and is_exclusion_projection(self._getitem_projection)
+        )
         for doc in cursor:
-            key = {k: doc[k] for k in key_fields}
-            for k in not_in_values:
-                doc.pop(k, None)
+            key = _project_fields(doc, key_fields)
+            dotted = [field for field in not_in_values if "." in field]
+            for field in not_in_values:
+                if "." not in field:
+                    doc.pop(field, None)
+            if dotted:
+                # An exclusion value projection keeps the empty parent of an
+                # excluded dotted field (mongo returns ``{'a': {}}``), while an
+                # inclusion projection omits a parent it did not return.
+                doc = _without_paths(
+                    doc,
+                    dotted,
+                    prune_empty=not value_uses_exclusions,
+                    value_projection=self._getitem_projection,
+                )
             if excluded_inside_keys:
                 doc = _without_paths(doc, excluded_inside_keys)
             yield (key, doc)
@@ -751,9 +957,10 @@ class MongoCollectionPersister(MongoCollectionReader):
                     f"or patterns ({', '.join(sorted(set(operators)))}). Key was: {k}"
                 )
         on_write_filter = getattr(self, "_on_write_filter", None)
+        query_key = self._key_query(k)
         if on_write_filter:
-            return {"$and": [self.filter, on_write_filter, k]}
-        return self._merge_with_filt(k)
+            return {"$and": [self.filter, on_write_filter, query_key]}
+        return self._merge_with_filt(query_key)
 
     def append(self, v):
         """Insert a single doc ``v``, merged with ``on_write_filter`` if set, else this store's filter."""
