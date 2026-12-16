@@ -208,6 +208,8 @@ def _project_path(value, parts):
             return _MISSING
         child = _project_path(value[part], parts[1:])
         if child is _MISSING:
+            if isinstance(value[part], Mapping):
+                return {part: {}}
             return _MISSING
         return {part: child}
     if isinstance(value, list):
@@ -275,19 +277,42 @@ def _without_paths(doc: dict, paths, *, prune_empty: bool = False) -> dict:
     """
     doc = dict(doc)
 
+    def remove_from_list(items, parts):
+        updated = []
+        for item in items:
+            if isinstance(item, Mapping):
+                child = dict(item)
+                remove(child, parts)
+                if prune_empty and not child:
+                    continue
+                updated.append(child)
+            elif isinstance(item, list):
+                nested = remove_from_list(item, parts)
+                if prune_empty and not nested:
+                    continue
+                updated.append(nested)
+            else:
+                updated.append(item)
+        return updated
+
     def remove(node, parts):
         if len(parts) == 1:
             node.pop(parts[0], None)
             return
         child = node.get(parts[0])
-        if not isinstance(child, Mapping):
-            return
-        child = dict(child)
-        remove(child, parts[1:])
-        if prune_empty and not child:
-            node.pop(parts[0], None)
-        else:
-            node[parts[0]] = child
+        if isinstance(child, Mapping):
+            child = dict(child)
+            remove(child, parts[1:])
+            if prune_empty and not child:
+                node.pop(parts[0], None)
+            else:
+                node[parts[0]] = child
+        elif isinstance(child, list):
+            updated = remove_from_list(child, parts[1:])
+            if prune_empty and not updated:
+                node.pop(parts[0], None)
+            else:
+                node[parts[0]] = updated
 
     for path in paths:
         remove(doc, path.split("."))
