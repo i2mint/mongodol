@@ -11,7 +11,10 @@ from mongodol.base import (
     MongoCollectionReader,
     MongoCollectionPersister,
 )
-from mongodol.stores import MongoCollectionFirstDocPersister
+from mongodol.stores import (
+    MongoCollectionFirstDocPersister,
+    MongoCollectionMultipleDocsPersister,
+)
 
 
 class _RecordingCollection:
@@ -131,3 +134,39 @@ def test_dotted_key_fields_sharing_a_parent_are_flattened_together():
     s, mgc = _store([], cls=MongoCollectionReader, iter_projection=("a.b", "a.c"))
     assert key not in s
     assert mgc.find_filters[-1] == {"$and": [{}, {"a.b": 7, "a.c": 8}]}
+
+def test_an_empty_mapping_at_a_dotted_parent_is_not_dropped():
+    key = {"a": {}}
+    s, mgc = _store([], cls=MongoCollectionReader, iter_projection=("a.b",))
+    assert key not in s
+    assert mgc.find_filters[-1] == {"$and": [{}, {"a": {}}]}
+
+    s2, mgc2 = _store(
+        [], cls=MongoCollectionPersister, iter_projection=("a.b",)
+    )
+    del s2[key]
+    name, args, kwargs = mgc2.calls[0]
+    assert name == "delete_one"
+    assert args[0] == {"$and": [{}, {"a": {}}]}
+
+    s3, mgc3 = _store(
+        [], cls=MongoCollectionMultipleDocsPersister, iter_projection=("a.b",)
+    )
+    s3[key] = [{"x": 1}]
+    name, args, kwargs = mgc3.calls[0]
+    assert name == "delete_many"
+    assert args[0] == {"$and": [{}, {"a": {}}]}
+
+
+def test_query_operators_at_a_dotted_parent_stay_intact():
+    queries = [
+        {"a": {"$exists": True}},
+        {"a": {"$eq": {"b": 7}}},
+        {"a": {"$in": [{"b": 7}]}},
+        {"a": {"$elemMatch": {"b": 7}}},
+    ]
+    for query in queries:
+        s, mgc = _store([], cls=MongoCollectionReader, iter_projection=("a.b",))
+        assert query not in s
+        assert mgc.find_filters[-1] == {"$and": [{}, query]}, mgc.find_filters[-1]
+

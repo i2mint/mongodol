@@ -283,8 +283,16 @@ def _keys_query_for_mongo(k: Mapping, key_fields) -> dict:
         if prefix in dotted:
             out[prefix] = value
         elif prefix in prefixes and isinstance(value, Mapping):
-            for name, sub in value.items():
-                walk(f"{prefix}.{name}", sub)
+            # An empty sub-document is an equality constraint, not a container
+            # with no dotted fields to visit; keep it as the predicate instead
+            # of dropping it. Operator expressions on a parent field (for
+            # example ``{"$exists": True}``) also target that field, so leave
+            # them intact instead of turning ``$exists`` into a dotted name.
+            if not value or _is_operator_expression(value):
+                out[prefix] = value
+            else:
+                for name, sub in value.items():
+                    walk(f"{prefix}.{name}", sub)
         else:
             out[prefix] = value
 
