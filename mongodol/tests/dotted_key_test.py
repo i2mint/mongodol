@@ -170,3 +170,58 @@ def test_query_operators_at_a_dotted_parent_stay_intact():
         assert query not in s
         assert mgc.find_filters[-1] == {"$and": [{}, query]}, mgc.find_filters[-1]
 
+
+
+def test_colliding_nested_and_flat_dotted_predicates_are_both_preserved():
+    key = {"a": {"b": 7}, "a.b": 8}
+    s, mgc = _store([], cls=MongoCollectionReader, iter_projection=("a.b",))
+    assert key not in s
+    assert _has_query(mgc.find_filters[-1], {"a.b": 7})
+    assert _has_query(mgc.find_filters[-1], {"a.b": 8})
+
+    p, pmgc = _store([], cls=MongoCollectionPersister, iter_projection=("a.b",))
+    del p[key]
+    name, args, kwargs = pmgc.calls[0]
+    assert name == "delete_one"
+    assert _has_query(args[0], {"a.b": 7})
+    assert _has_query(args[0], {"a.b": 8})
+
+    m, mmgc = _store(
+        [], cls=MongoCollectionMultipleDocsPersister, iter_projection=("a.b",)
+    )
+    m[key] = [{"x": 1}]
+    name, args, kwargs = mmgc.calls[0]
+    assert name == "delete_many"
+    assert _has_query(args[0], {"a.b": 7})
+    assert _has_query(args[0], {"a.b": 8})
+
+
+def test_items_preserves_array_envelopes_for_dotted_key_fields():
+    doc = {"_id": 1, "a": [{"b": 7, "c": 2}, {"b": 8, "c": 3}]}
+    s, _ = _store([doc], iter_projection=("a.b",))
+    assert list(s.items()) == [
+        ({"_id": 1, "a": [{"b": 7}, {"b": 8}]}, doc)
+    ]
+
+
+def test_items_retains_empty_parent_when_value_excludes_dotted_key_field():
+    doc = {"_id": 1, "a": {"b": 7}}
+    s, _ = _store(
+        [doc],
+        iter_projection=("a.b",),
+        getitem_projection={"a.b": False, "_id": False},
+    )
+    assert list(s.items()) == [({"_id": 1, "a": {"b": 7}}, {"a": {}})]
+
+
+def test_dotted_key_query_preserves_unrelated_parent_subdocument_predicates():
+    query = {"a": {"c": 2}}
+    s, mgc = _store([], cls=MongoCollectionReader, iter_projection=("a.b",))
+    assert query not in s
+    assert mgc.find_filters[-1] == {"$and": [{}, {"a": {"c": 2}}]}
+
+    p, pmgc = _store([], cls=MongoCollectionPersister, iter_projection=("a.b",))
+    del p[query]
+    name, args, kwargs = pmgc.calls[0]
+    assert name == "delete_one"
+    assert args[0] == {"$and": [{}, {"a": {"c": 2}}]}
