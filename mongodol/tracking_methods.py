@@ -82,16 +82,23 @@ class TrackableMixin:
         """Flush the tracks, or, if the block raised, drop them and let the error out.
 
         That drops every call not yet flushed, those recorded before the block (or in a
-        block around it) included.
+        block around it) included. So does a flush that fails here: the next block starts
+        without calls, and never repeats those that were executed before the failure.
         """
-        if exc_type is None:
-            self.flush()
-        else:
+        try:
+            if exc_type is None:
+                self.flush()
+        finally:
             self.clear_tracks()
 
     # commit_execution
     def flush(self):
-        """Execute all pending tracked calls, clear the tracks, and return the call results."""
+        """Execute all pending tracked calls, clear the tracks, and return the call results.
+
+        If that fails, the calls stay pending: ``flush`` again to retry, or drop them with
+        ``clear_tracks``. A retry repeats the calls executed before the failure, if any,
+        and finds an iterator given as an argument already consumed.
+        """
         call_results = self._execute_tracks()
         self.clear_tracks()
         return call_results
@@ -275,36 +282,66 @@ def consume(gen):
         pass
 
 
+#: The arguments of the writes that ``MongoBulkWritesMixin`` can send in bulk.
+_BULK_WRITE_SIGNATURES = {
+    "__setitem__": Sig(lambda k, v: None),
+    "__delitem__": Sig(lambda k: None),
+    "append": Sig(lambda v: None),
+    "extend": Sig(lambda values: None),
+}
+
+
+def _bulk_write_arguments(func_name: str, args: tuple, kwargs: dict) -> dict:
+    """The arguments of a recorded write, by name; given by position, they may have another
+    name in the store. Any other argument is refused, since a bulk write can't carry it.
+
+    >>> _bulk_write_arguments('__setitem__', ({'_id': 1}, {'x': 2}), {})
+    {'k': {'_id': 1}, 'v': {'x': 2}}
+    >>> _bulk_write_arguments('__delitem__', (), {})
+    Traceback (most recent call last):
+      ...
+    TypeError: Can't send this __delitem__ call in bulk: missing a required argument: 'k'
+    """
+    sig = _BULK_WRITE_SIGNATURES.get(func_name)
+    if sig is None:
+        raise TypeError(
+            f"Can't send {func_name} calls in bulk, only these: "
+            f"{', '.join(_BULK_WRITE_SIGNATURES)}"
+        )
+    try:
+        return sig.bind(*args, **kwargs).arguments
+    except TypeError as error:
+        raise TypeError(f"Can't send this {func_name} call in bulk: {error}") from error
+
+
 class MongoBulkWritesMixin(TrackableMixin):
     """Used to accumulate write operations and execute them in bulk, efficiently.
 
     ``flush`` returns pymongo's ``BulkWriteResult``, or ``None`` if nothing was recorded.
+    It raises, and sends nothing, if a recorded call is not a write it can send in bulk.
     """
 
     def _execute_tracks(self):
         def get_op_request(func, *args, **kwargs):
-            _kwargs = Sig(func).extract_kwargs(
-                None, *args, **kwargs
-            )  # First None value to ignore the 'self' parameter
             func_name = func.__name__
-            k = _kwargs.get("k", {})
-            v = _kwargs.get("v")
+            arguments = _bulk_write_arguments(func_name, args, kwargs)
+            k, v = arguments.get("k"), arguments.get("v")
             if func_name == "__setitem__":
-                k = _kwargs.get("k", {})
                 return pymongo.ReplaceOne(
                     filter=self._write_filter_for_key(k),
                     replacement=self._build_doc(k, v),
                     upsert=True,
                 )
             elif func_name == "__delitem__":
+                if not k:  # as MongoCollectionPersister.__delitem__
+                    raise KeyError(f"You can't remove that key: {k}")
                 return pymongo.DeleteOne(filter=self._write_filter_for_key(k))
             elif func_name == "append":
                 return pymongo.InsertOne(document=self._build_doc(v))
             elif func_name == "extend":
-                values = _kwargs.get("values")
                 return [
                     pymongo.InsertOne(document=self._build_doc(value))
-                    for value in values
+                    for value in arguments["values"]
                 ]
 
         op_requests = []
