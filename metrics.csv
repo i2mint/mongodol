@@ -1,8 +1,13 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:57:51.681439Z
-commit_sha,10df558d685b2e51c7d12c6d00cc7d598064dd88
-commit_message,Merge 2fe0d0a776e8e485919a8153e537e08711623f5c into 3e08d036019ee91a0a46d3edf7d376083100b7bb
+timestamp,2026-12-24T07:01:15.744999Z
+commit_sha,fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a
+commit_message,"The tests run only in a database they made (#36)
+
+A pytest run claims the test database before the first test that needs a server, stops
+with a message if it already has a collection, and drops it at the end while the claim is
+its own. A run without the root conftest.py does the same. trans_test uses that database
+too. Outside pytest the helpers are as before."
 python_version,3.10
 metrics.umpyre_stats.num_functions,180
 metrics.umpyre_stats.num_classes,35
@@ -18,9 +23,9 @@ metrics.umpyre_stats.mean_lines_per_function,11.794444444444444
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.20
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T06:53:21Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T06:58:02Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51530432821
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51531155026
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,2.585
 metrics.wily.maintainability_index,71.45766628537596
@@ -31,4 +36,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.1491367816925049
+collection_duration_seconds,1.182328462600708
