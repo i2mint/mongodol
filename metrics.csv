@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:53:12.987442Z
-commit_sha,05e6b0acee62211e9de8313f598cf6474d5a830d
-commit_message,Merge 4a22052731226064d382a2038b8d920cc23c5a03 into 3e08d036019ee91a0a46d3edf7d376083100b7bb
+timestamp,2026-12-24T06:57:47.478392Z
+commit_sha,2fe0d0a776e8e485919a8153e537e08711623f5c
+commit_message,"Without the root conftest.py too, no test runs without a claim
+
+A server that does not answer the claim is an error: it may answer the next test."
 python_version,3.10
 metrics.umpyre_stats.num_functions,180
 metrics.umpyre_stats.num_classes,35
@@ -18,17 +20,17 @@ metrics.umpyre_stats.mean_lines_per_function,11.794444444444444
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.20
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T06:42:43Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T06:53:21Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51528804942
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51530432821
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.5939086294416245
-metrics.wily.maintainability_index,71.65826374064338
-metrics.wily.total_loc,6754
+metrics.wily.cyclomatic_avg,2.585
+metrics.wily.maintainability_index,71.45766628537596
+metrics.wily.total_loc,6816
 metrics.wily.files_analyzed,33
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.4319102764129639
+collection_duration_seconds,1.4146876335144043
