@@ -17,6 +17,7 @@ from mongodol.stores import (
     MongoCollectionMultipleDocsPersister,
     MongoCollectionUniqueDocPersister,
 )
+from mongodol.trans import normalize_result
 
 
 class _RecordingCollection:
@@ -126,9 +127,7 @@ def test_consistent_writes_unchanged():
 
 
 def test_on_write_filter_is_the_write_scope():
-    s, mgc = _store(
-        filter={"tenant": {"$in": ["a", "b"]}}, on_write_filter={"tenant": "a"}
-    )
+    s, mgc = _store(filter={"tenant": {"$in": ["a", "b"]}}, on_write_filter={"tenant": "a"})
     s.append({"x": 1})
     assert mgc.calls[0][1][0] == {"tenant": "a", "x": 1}
     with pytest.raises(ValueError, match="contradicts"):
@@ -204,3 +203,8 @@ def test_append_and_extend_report_what_they_wrote_whatever_the_id(cls, _id):
     assert s.append({"_id": _id, "x": 1}) == {"n": 1, "ids": [str(_id)], "ok": True}
     assert s.extend([{"_id": _id}]) == {"n": 1, "ids": [_id], "ok": True}
     assert [name for name, _, _ in mgc.calls] == ["insert_one", "insert_many"]
+
+
+def test_a_result_without_ids_is_a_result():
+    insert_nothing = normalize_result(lambda: InsertManyResult([], acknowledged=True))
+    assert insert_nothing() == {"n": 0, "ids": [], "ok": False}
