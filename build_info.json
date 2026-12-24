@@ -1,34 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T06:12:36Z",
+  "built_at": "2026-12-24T06:20:38Z",
   "package": {
     "name": "mongodol",
-    "version": "0.1.19",
+    "version": "0.1.20",
     "display_name": "mongodol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d2c20d06f50a565ed577b9dc6098d1d2a6c362e5",
-    "short_commit": "d2c20d0",
+    "commit": "3e08d036019ee91a0a46d3edf7d376083100b7bb",
+    "short_commit": "3e08d03",
     "branch": "master",
-    "tags": [
-      "0.1.19"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/mongodol",
-    "commit_url": "https://github.com/i2mint/mongodol/commit/d2c20d06f50a565ed577b9dc6098d1d2a6c362e5",
+    "commit_url": "https://github.com/i2mint/mongodol/commit/3e08d036019ee91a0a46d3edf7d376083100b7bb",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/mongodol",
-    "sha": "640cc547589e4f8c7e75922b731c826784f0376b",
+    "sha": "13507d8e457ffd84877b20e5b2d38c139372756c",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51524059360",
-    "run_url": "https://github.com/i2mint/mongodol/actions/runs/51524059360",
+    "run_id": "51525323379",
+    "run_url": "https://github.com/i2mint/mongodol/actions/runs/51525323379",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.18",
+    "latest": "0.1.19",
     "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout d2c20d06f50a565ed577b9dc6098d1d2a6c362e5\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout 3e08d036019ee91a0a46d3edf7d376083100b7bb\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.1.19) is ahead of the latest release on PyPI (0.1.18): these docs describe unreleased code."
+      "The documented version (0.1.20) is ahead of the latest release on PyPI (0.1.19): these docs describe unreleased code."
     ]
   }
 }

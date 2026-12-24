@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=3d116926"></script>
+    <script src="../../_static/documentation_options.js?v=17aaaefc"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.19" />
+  <meta name="docsearch:version" content="0.1.20" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1020,7 +1020,11 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="WriteOpResult">
 <a class="viewcode-back" href="../../_autosummary/mongodol.trans.html#mongodol.trans.WriteOpResult">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">WriteOpResult</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The shape of a normalized mongo write-operation result (see ``normalize_result``)."""</span>
+<span class="w">    </span><span class="sd">"""The shape of a normalized mongo write-operation result (see ``normalize_result``).</span>
+
+<span class="sd">    ``ids`` is there for inserts only. An unacknowledged write (write concern ``w=0``)</span>
+<span class="sd">    confirms nothing, so it is ``ok: False`` and ``n: 0``, whatever was written.</span>
+<span class="sd">    """</span>
 
     <span class="n">ok</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">n</span><span class="p">:</span> <span class="nb">int</span>
@@ -1057,20 +1061,23 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="n">raw_result</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="kc">None</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_result</span><span class="p">,</span> <span class="n">InsertOneResult</span><span class="p">):</span>
-                <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">raw_result</span><span class="o">.</span><span class="n">acknowledged</span><span class="p">)</span>
                 <span class="n">result</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">raw_result</span><span class="o">.</span><span class="n">inserted_id</span><span class="p">)]</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_result</span><span class="p">,</span> <span class="n">InsertManyResult</span><span class="p">):</span>
-                <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_result</span><span class="o">.</span><span class="n">inserted_ids</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">acknowledged</span><span class="p">:</span>
+                    <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_result</span><span class="o">.</span><span class="n">inserted_ids</span><span class="p">)</span>
                 <span class="n">result</span><span class="p">[</span><span class="s2">"ids"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">inserted_ids</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_result</span><span class="p">,</span> <span class="p">(</span><span class="n">DeleteResult</span><span class="p">,</span> <span class="n">UpdateResult</span><span class="p">)):</span>
-                <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">raw_result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">acknowledged</span><span class="p">:</span>
+                    <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">raw_result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span>
             <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_result</span><span class="p">,</span> <span class="n">BulkWriteResult</span><span class="p">):</span>
-                <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                    <span class="n">raw_result</span><span class="o">.</span><span class="n">inserted_count</span>
-                    <span class="o">+</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">upserted_count</span>
-                    <span class="o">+</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">modified_count</span>
-                    <span class="o">+</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">deleted_count</span>
-                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">acknowledged</span><span class="p">:</span>
+                    <span class="n">result</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">raw_result</span><span class="o">.</span><span class="n">inserted_count</span>
+                        <span class="o">+</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">upserted_count</span>
+                        <span class="o">+</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">modified_count</span>
+                        <span class="o">+</span> <span class="n">raw_result</span><span class="o">.</span><span class="n">deleted_count</span>
+                    <span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"Interpretation of result type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">raw_result</span><span class="p">)</span><span class="si">}</span><span class="s2"> is not implemented."</span>

@@ -1,4 +1,4 @@
-> built 2026-12-24 06:12 UTC from d2c20d0 (master) · mongodol 0.1.19. Details: build_info.json
+> built 2026-12-24 06:20 UTC from 3e08d03 (master) · mongodol 0.1.20. Details: build_info.json
 
 # index.html.md
 
@@ -1846,6 +1846,9 @@ Bases: [`TypedDict`](https://docs.python.org/3/library/typing.html#typing.TypedD
 
 The shape of a normalized mongo write-operation result (see `normalize_result`).
 
+`ids` is there for inserts only. An unacknowledged write (write concern `w=0`)
+confirms nothing, so it is `ok: False` and `n: 0`, whatever was written.
+
 ### mongodol.trans.get_persistent_obj(container, v)
 
 Wrap `v` in a `PersistentDict`/`PersistentList` if it’s a mapping/iterable, else return it as is.
@@ -2513,20 +2516,20 @@ True
 
 # About this build
 
-This documentation was built on **2026-12-24 06:12 UTC** from commit d2c20d0 on branch master, for **mongodol 0.1.19** (from pyproject.toml).
+This documentation was built on **2026-12-24 06:20 UTC** from commit 3e08d03 on branch master, for **mongodol 0.1.20** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.19) is ahead of the latest release on PyPI (0.1.18): these docs describe unreleased code.
+- The documented version (0.1.20) is ahead of the latest release on PyPI (0.1.19): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d2c20d06f50a565ed577b9dc6098d1d2a6c362e5 |
+| Commit              | 3e08d036019ee91a0a46d3edf7d376083100b7bb |
 | Branch              | master                                   |
-| Tags at this commit | 0.1.19                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/i2mint/mongodol       |
 
@@ -2535,9 +2538,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/mongodol                                                               |
-| Run          | 51524059360                                                                   |
+| Run          | 51525323379                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 640cc547589e4f8c7e75922b731c826784f0376b (in the history of the built commit) |
+| Event commit | 13507d8e457ffd84877b20e5b2d38c139372756c (in the history of the built commit) |
 
 ## Tools
 
@@ -2562,13 +2565,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.18, older than the documented version (0.1.19).
+Latest release: 0.1.19, older than the documented version (0.1.20).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/mongodol && cd mongodol
-git checkout d2c20d06f50a565ed577b9dc6098d1d2a6c362e5
+git checkout 3e08d036019ee91a0a46d3edf7d376083100b7bb
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

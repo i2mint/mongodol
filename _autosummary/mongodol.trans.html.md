@@ -194,6 +194,9 @@ Bases: [`TypedDict`](https://docs.python.org/3/library/typing.html#typing.TypedD
 
 The shape of a normalized mongo write-operation result (see `normalize_result`).
 
+`ids` is there for inserts only. An unacknowledged write (write concern `w=0`)
+confirms nothing, so it is `ok: False` and `n: 0`, whatever was written.
+
 ### mongodol.trans.get_persistent_obj(container, v)
 
 Wrap `v` in a `PersistentDict`/`PersistentList` if it’s a mapping/iterable, else return it as is.

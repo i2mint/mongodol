@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=3d116926"></script>
+    <script src="../_static/documentation_options.js?v=17aaaefc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.19" />
+  <meta name="docsearch:version" content="0.1.20" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -626,6 +626,8 @@ has been made.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">mongodol.trans.</span></span><span class="sig-name descname"><span class="pre">WriteOpResult</span></span><a class="reference internal" href="../_modules/mongodol/trans.html#WriteOpResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mongodol.trans.WriteOpResult" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.TypedDict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></a></p>
 <p>The shape of a normalized mongo write-operation result (see <code class="docutils literal notranslate"><span class="pre">normalize_result</span></code>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">ids</span></code> is there for inserts only. An unacknowledged write (write concern <code class="docutils literal notranslate"><span class="pre">w=0</span></code>)
+confirms nothing, so it is <code class="docutils literal notranslate"><span class="pre">ok:</span> <span class="pre">False</span></code> and <code class="docutils literal notranslate"><span class="pre">n:</span> <span class="pre">0</span></code>, whatever was written.</p>
 </dd></dl>
 
 <dl class="py function">
