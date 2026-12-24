@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 1.3235769271850586,
+  "commit_message": "Clear the calls of a block in one place; say what a retry repeats",
+  "commit_sha": "f48ab0b5f761d2b304df254adfcf12d867b7256e",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 199,
+      "comment_lines_ratio": 0.05626236923946848,
+      "docs_lines": 1113,
+      "empty_lines": 672,
+      "empty_lines_ratio": 0.18999151823579305,
+      "files_analyzed": 14,
+      "function_lines": 2100,
+      "function_lines_ratio": 0.5937234944868532,
+      "mean_lines_per_function": 11.797752808988765,
+      "num_classes": 35,
+      "num_functions": 178,
+      "pypi_version": "0.1.18",
+      "total_lines": 3537
+    },
+    "wily": {
+      "cyclomatic_avg": 2.6243243243243244,
+      "files_analyzed": 31,
+      "maintainability_index": 71.50231584075013,
+      "total_loc": 6405
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-24T06:00:17Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51522350018",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-24T06:08:18.960822Z",
+  "workflow_status": {}
+}
