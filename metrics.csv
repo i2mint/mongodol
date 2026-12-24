@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:30:33.996940Z
-commit_sha,a8ef1a0a66594f773ae31ddc51dc694c9ef92578
-commit_message,Merge 92ce798664f76ea219a684493f24b8cb5190c68c into c7bf5981b708c99eb50c9b927a812523812ac284
+timestamp,2026-12-24T02:32:15.112833Z
+commit_sha,92ce798664f76ea219a684493f24b8cb5190c68c
+commit_message,"Test a result without ids
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,177
 metrics.umpyre_stats.num_classes,35
@@ -17,10 +19,10 @@ metrics.umpyre_stats.function_lines_ratio,0.5917721518987342
 metrics.umpyre_stats.mean_lines_per_function,11.621468926553673
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.16
-metrics.workflow_status.last_run_status,failure
-metrics.workflow_status.last_success_timestamp,2026-12-24T02:23:00Z
-metrics.workflow_status.recent_failure_count,1
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51491838729
+metrics.workflow_status.last_run_status,success
+metrics.workflow_status.last_success_timestamp,2026-12-24T02:30:41Z
+metrics.workflow_status.recent_failure_count,0
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51491845756
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,2.645714285714286
 metrics.wily.maintainability_index,72.36011390424504
@@ -31,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.3778057098388672
+collection_duration_seconds,1.1053574085235596

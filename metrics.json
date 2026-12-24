@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.3778057098388672,
-  "commit_message": "Merge 92ce798664f76ea219a684493f24b8cb5190c68c into c7bf5981b708c99eb50c9b927a812523812ac284",
-  "commit_sha": "a8ef1a0a66594f773ae31ddc51dc694c9ef92578",
+  "collection_duration_seconds": 1.1053574085235596,
+  "commit_message": "Test a result without ids\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "92ce798664f76ea219a684493f24b8cb5190c68c",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -32,15 +32,15 @@
       "total_loc": 6102
     },
     "workflow_status": {
-      "last_run_status": "failure",
-      "last_success_timestamp": "2026-12-24T02:23:00Z",
-      "recent_failure_count": 1,
-      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51491838729",
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-24T02:30:41Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51491845756",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T02:30:33.996940Z",
+  "timestamp": "2026-12-24T02:32:15.112833Z",
   "workflow_status": {}
 }
