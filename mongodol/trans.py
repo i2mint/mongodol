@@ -267,7 +267,11 @@ class ObjOfData:
 
 
 class WriteOpResult(TypedDict):
-    """The shape of a normalized mongo write-operation result (see ``normalize_result``)."""
+    """The shape of a normalized mongo write-operation result (see ``normalize_result``).
+
+    ``ids`` is there for inserts only. An unacknowledged write (write concern ``w=0``)
+    confirms nothing, so it is ``ok: False`` and ``n: 0``, whatever was written.
+    """
 
     ok: bool
     n: int
@@ -301,20 +305,23 @@ def normalize_result(obj, *, method_names_to_normalize=DFLT_METHOD_NAMES_TO_NORM
             if raw_result is None:
                 return None
             if isinstance(raw_result, InsertOneResult):
-                result["n"] = 1
+                result["n"] = int(raw_result.acknowledged)
                 result["ids"] = [str(raw_result.inserted_id)]
             elif isinstance(raw_result, InsertManyResult):
-                result["n"] = len(raw_result.inserted_ids)
+                if raw_result.acknowledged:
+                    result["n"] = len(raw_result.inserted_ids)
                 result["ids"] = raw_result.inserted_ids
             elif isinstance(raw_result, (DeleteResult, UpdateResult)):
-                result["n"] = raw_result.raw_result["n"]
+                if raw_result.acknowledged:
+                    result["n"] = raw_result.raw_result["n"]
             elif isinstance(raw_result, BulkWriteResult):
-                result["n"] = (
-                    raw_result.inserted_count
-                    + raw_result.upserted_count
-                    + raw_result.modified_count
-                    + raw_result.deleted_count
-                )
+                if raw_result.acknowledged:
+                    result["n"] = (
+                        raw_result.inserted_count
+                        + raw_result.upserted_count
+                        + raw_result.modified_count
+                        + raw_result.deleted_count
+                    )
             else:
                 raise NotImplementedError(
                     f"Interpretation of result type {type(raw_result)} is not implemented."

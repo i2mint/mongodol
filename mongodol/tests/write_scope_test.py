@@ -9,7 +9,13 @@ import re
 import pytest
 from bson.regex import Regex
 from pymongo import MongoClient
-from pymongo.results import InsertManyResult, InsertOneResult
+from pymongo.results import (
+    BulkWriteResult,
+    DeleteResult,
+    InsertManyResult,
+    InsertOneResult,
+    UpdateResult,
+)
 
 from mongodol.base import MongoCollectionPersister, operator_field_names
 from mongodol.stores import (
@@ -208,3 +214,69 @@ def test_append_and_extend_report_what_they_wrote_whatever_the_id(cls, _id):
 def test_a_result_without_ids_is_a_result():
     insert_nothing = normalize_result(lambda: InsertManyResult([], acknowledged=True))
     assert insert_nothing() == {"n": 0, "ids": [], "ok": False}
+
+
+_NOTHING_CONFIRMED = {"n": 0, "ok": False}
+
+
+@pytest.mark.parametrize(
+    "raw_result, expected",
+    [
+        (InsertOneResult(1, acknowledged=False), {**_NOTHING_CONFIRMED, "ids": ["1"]}),
+        (InsertManyResult([1, 2], acknowledged=False), {**_NOTHING_CONFIRMED, "ids": [1, 2]}),
+        (DeleteResult(None, acknowledged=False), _NOTHING_CONFIRMED),
+        (UpdateResult(None, acknowledged=False), _NOTHING_CONFIRMED),
+        (BulkWriteResult({}, acknowledged=False), _NOTHING_CONFIRMED),
+    ],
+    ids=lambda x: type(x).__name__,
+)
+def test_an_unacknowledged_write_confirms_nothing(raw_result, expected):
+    assert normalize_result(lambda: raw_result)() == expected
+
+
+@pytest.mark.parametrize(
+    "raw_result, expected",
+    [
+        (DeleteResult({"n": 1}, acknowledged=True), {"n": 1, "ok": True}),
+        (DeleteResult({"n": 0}, acknowledged=True), _NOTHING_CONFIRMED),
+        (UpdateResult({"n": 1}, acknowledged=True), {"n": 1, "ok": True}),
+        (
+            BulkWriteResult(
+                {"nInserted": 1, "nUpserted": 2, "nModified": 3, "nRemoved": 4},
+                acknowledged=True,
+            ),
+            {"n": 10, "ok": True},
+        ),
+    ],
+)
+def test_an_acknowledged_write_reports_its_count(raw_result, expected):
+    assert normalize_result(lambda: raw_result)() == expected
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [
+        MongoCollectionUniqueDocPersister,
+        MongoCollectionFirstDocPersister,
+        MongoCollectionMultipleDocsPersister,
+    ],
+)
+def test_a_store_on_an_unacknowledged_collection_writes_without_raising(cls):
+    s, _ = _store(cls)
+    unacknowledged = {
+        "replace_one": UpdateResult(None, acknowledged=False),
+        "delete_one": DeleteResult(None, acknowledged=False),
+        "delete_many": DeleteResult(None, acknowledged=False),
+        "insert_one": InsertOneResult(1, acknowledged=False),
+        "insert_many": InsertManyResult([1], acknowledged=False),
+    }
+
+    class Unacknowledged:
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: unacknowledged[name]
+
+    getattr(s, "store", s).mgc = Unacknowledged()
+    s[{"_id": 1}] = {"x": 1}
+    del s[{"_id": 1}]
+    assert s.append({"_id": 1}) == {**_NOTHING_CONFIRMED, "ids": ["1"]}
+    assert s.extend([{"_id": 1}]) == {**_NOTHING_CONFIRMED, "ids": [1]}
