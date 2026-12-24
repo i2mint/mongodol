@@ -79,7 +79,11 @@ class TrackableMixin:
         return self
 
     def __exit__(self, exc_type, exc_value, traceback) -> None:
-        """Flush the tracks, or drop them if the block raised (the error propagates)."""
+        """Flush the tracks, or, if the block raised, drop them and let the error out.
+
+        That drops every call not yet flushed, those recorded before the block (or in a
+        block around it) included.
+        """
         if exc_type is None:
             self.flush()
         else:
@@ -164,7 +168,7 @@ def track_method_calls(
     >>> d['a']  # but now that we exited the block, we have d['a'] == 21
     21
 
-    If the block raises, the calls accumulated in it are dropped, not executed.
+    If the block raises, the calls not yet flushed are dropped, not executed.
 
     >>> with d:
     ...     d['a'] = 0
