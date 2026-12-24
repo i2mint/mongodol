@@ -1,44 +1,34 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:11:42.583334Z
-commit_sha,640cc547589e4f8c7e75922b731c826784f0376b
-commit_message,"Bulk writes take their arguments by position, and a failed block is not sent again (#34)
-
-The requests of a block are the same whether a store class or a store instance is
-wrapped with with_bulk_writes, and whatever the store calls the arguments of its writes.
-A recorded call that has no key or value, that removes the empty key, or that is not a
-write that can be sent in bulk raises, and nothing of the block is sent.
-
-When the flush at the end of a block fails, its calls are dropped, so the next block
-sends only its own. A manual flush() that fails keeps them, for a retry.
-
-Closes #32"
+timestamp,2026-12-24T06:17:22.777550Z
+commit_sha,39d6d6a99866acd5c43dba3d036d72c060674ac6
+commit_message,Merge remote-tracking branch 'origin/master' into unacknowledged-writes
 python_version,3.10
 metrics.umpyre_stats.num_functions,178
 metrics.umpyre_stats.num_classes,35
-metrics.umpyre_stats.total_lines,3537
-metrics.umpyre_stats.empty_lines,672
+metrics.umpyre_stats.total_lines,3544
+metrics.umpyre_stats.empty_lines,673
 metrics.umpyre_stats.comment_lines,199
-metrics.umpyre_stats.docs_lines,1113
-metrics.umpyre_stats.function_lines,2100
-metrics.umpyre_stats.empty_lines_ratio,0.18999151823579305
-metrics.umpyre_stats.comment_lines_ratio,0.05626236923946848
-metrics.umpyre_stats.function_lines_ratio,0.5937234944868532
-metrics.umpyre_stats.mean_lines_per_function,11.797752808988765
+metrics.umpyre_stats.docs_lines,1116
+metrics.umpyre_stats.function_lines,2106
+metrics.umpyre_stats.empty_lines_ratio,0.18989841986455983
+metrics.umpyre_stats.comment_lines_ratio,0.05615124153498871
+metrics.umpyre_stats.function_lines_ratio,0.5942437923250564
+metrics.umpyre_stats.mean_lines_per_function,11.831460674157304
 metrics.umpyre_stats.files_analyzed,14
-metrics.umpyre_stats.pypi_version,0.1.18
+metrics.umpyre_stats.pypi_version,0.1.19
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T06:08:55Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T06:13:34Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51523591478
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51524477183
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.6243243243243244
-metrics.wily.maintainability_index,71.50231584075013
-metrics.wily.total_loc,6405
+metrics.wily.cyclomatic_avg,2.6219839142091153
+metrics.wily.maintainability_index,71.33737140632127
+metrics.wily.total_loc,6484
 metrics.wily.files_analyzed,31
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,0.9682555198669434
+collection_duration_seconds,1.1948754787445068
