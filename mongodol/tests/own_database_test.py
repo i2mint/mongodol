@@ -11,7 +11,7 @@ import pytest
 from pymongo.errors import DuplicateKeyError, ServerSelectionTimeoutError
 
 import mongodol
-from mongodol.tests import util
+from mongodol.tests import conftest as tests_conftest, util
 from mongodol.tests.util import CLAIM_COLLECTION, TestDatabaseInUse, claim_database
 
 
@@ -47,7 +47,15 @@ class FakeDatabase:
             found = self.collections.get(name, {}).get(doc["_id"])
             return found if found == doc else None
 
-        return SimpleNamespace(insert_one=insert_one, find_one=find_one)
+        def delete_many(filter):
+            self.collections[name] = {}
+
+        return SimpleNamespace(
+            insert_one=insert_one,
+            find_one=find_one,
+            delete_many=delete_many,
+            insert_many=lambda docs: None,
+        )
 
     def drop_database(self, name):
         self.collections = {}
@@ -89,6 +97,57 @@ def test_a_run_does_not_drop_the_database_of_another():
     claim_database(db)
     drop()
     assert DROPPED not in db.writes
+
+
+def test_the_claimed_database_is_the_one_the_tests_use(monkeypatch):
+    server = {util.DFLT_TEST_DB: FakeDatabase()}
+    monkeypatch.setattr(util, "MongoClient", lambda *args, **kwargs: server)
+    util.claim_test_database()
+    assert server[util.DFLT_TEST_DB].writes == [CLAIMED]
+
+
+def test_init_db_keeps_the_claim(monkeypatch):
+    db = FakeDatabase()
+    monkeypatch.setattr(util, "MongoClient", lambda *args: {util.DFLT_TEST_DB: db})
+    drop = claim_database(db)
+    db.collections["views_test"] = {1: {"_id": 1}}
+    util.init_db()
+    assert db.collections["views_test"] == {}
+    drop()
+    assert db.writes[-1] == DROPPED
+
+
+# --------------------------------------------------------------------------------------
+# The fixture of a run without the root conftest.py
+
+
+def test_the_fixture_claims_and_drops(monkeypatch):
+    db = FakeDatabase()
+    monkeypatch.setattr(
+        tests_conftest, "claim_test_database", lambda: claim_database(db)
+    )
+    running = tests_conftest.own_database(plugins=[])
+    next(running)
+    assert db.writes == [CLAIMED]
+    assert next(running, "done") == "done"
+    assert db.writes == [CLAIMED, DROPPED]
+
+
+@pytest.mark.parametrize("error", [TestDatabaseInUse, ServerSelectionTimeoutError])
+def test_the_fixture_lets_no_test_run_without_a_claim(monkeypatch, error):
+    def refuse():
+        raise error("no")
+
+    monkeypatch.setattr(tests_conftest, "claim_test_database", refuse)
+    with pytest.raises(error):
+        next(tests_conftest.own_database(plugins=[]))
+
+
+def test_the_fixture_leaves_it_to_the_root_conftest(hooks, monkeypatch):
+    monkeypatch.setattr(
+        tests_conftest, "claim_test_database", lambda: pytest.fail("claimed")
+    )
+    assert list(tests_conftest.own_database(plugins=[hooks])) == [None]
 
 
 # --------------------------------------------------------------------------------------
