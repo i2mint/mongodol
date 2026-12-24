@@ -36,7 +36,12 @@ _MONGO_DOCTEST_NAMES = frozenset({"mongodol.util.get_mongo_collection_pymongo_ob
 #: a recording stand-in): they run everywhere, so a pymongo-version regression cannot
 #: hide behind "no MongoDB here".
 _MONGO_FREE_TEST_STEMS = frozenset(
-    {"pymongo4_compat_test", "tracking_methods_test", "write_scope_test"}
+    {
+        "pymongo4_compat_test",
+        "tracking_methods_test",
+        "write_scope_test",
+        "dotted_key_test",
+    }
 )
 
 
