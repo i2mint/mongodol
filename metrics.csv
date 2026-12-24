@@ -1,22 +1,32 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:32:15.112833Z
-commit_sha,92ce798664f76ea219a684493f24b8cb5190c68c
-commit_message,"Test a result without ids
+timestamp,2026-12-24T02:32:27.159734Z
+commit_sha,7ca72d35c4c486e417520d1269927005c2f18269
+commit_message,"A block of tracked calls lets errors through, drops its calls when it raises, and sends nothing when empty (#30)
 
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+* A block of tracked calls lets errors through, drops its calls when it raises, and sends nothing when empty
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+* Say what a block that raises drops
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+---------
+
+Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,177
 metrics.umpyre_stats.num_classes,35
-metrics.umpyre_stats.total_lines,3476
-metrics.umpyre_stats.empty_lines,662
+metrics.umpyre_stats.total_lines,3500
+metrics.umpyre_stats.empty_lines,666
 metrics.umpyre_stats.comment_lines,198
-metrics.umpyre_stats.docs_lines,1081
-metrics.umpyre_stats.function_lines,2057
-metrics.umpyre_stats.empty_lines_ratio,0.1904487917146145
-metrics.umpyre_stats.comment_lines_ratio,0.056962025316455694
-metrics.umpyre_stats.function_lines_ratio,0.5917721518987342
-metrics.umpyre_stats.mean_lines_per_function,11.621468926553673
+metrics.umpyre_stats.docs_lines,1098
+metrics.umpyre_stats.function_lines,2078
+metrics.umpyre_stats.empty_lines_ratio,0.19028571428571428
+metrics.umpyre_stats.comment_lines_ratio,0.05657142857142857
+metrics.umpyre_stats.function_lines_ratio,0.5937142857142857
+metrics.umpyre_stats.mean_lines_per_function,11.740112994350282
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.16
 metrics.workflow_status.last_run_status,success
@@ -24,13 +34,13 @@ metrics.workflow_status.last_success_timestamp,2026-12-24T02:30:41Z
 metrics.workflow_status.recent_failure_count,0
 metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51491845756
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.645714285714286
-metrics.wily.maintainability_index,72.36011390424504
-metrics.wily.total_loc,6102
+metrics.wily.cyclomatic_avg,2.6376404494382024
+metrics.wily.maintainability_index,71.90562135564157
+metrics.wily.total_loc,6181
 metrics.wily.files_analyzed,31
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.1053574085235596
+collection_duration_seconds,0.9966151714324951
