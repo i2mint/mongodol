@@ -300,10 +300,10 @@ def normalize_result(obj, *, method_names_to_normalize=DFLT_METHOD_NAMES_TO_NORM
             result: WriteOpResult = {"n": 0}
             if raw_result is None:
                 return None
-            if isinstance(raw_result, InsertOneResult) and raw_result.inserted_id:
+            if isinstance(raw_result, InsertOneResult):
                 result["n"] = 1
                 result["ids"] = [str(raw_result.inserted_id)]
-            elif isinstance(raw_result, InsertManyResult) and raw_result.inserted_ids:
+            elif isinstance(raw_result, InsertManyResult):
                 result["n"] = len(raw_result.inserted_ids)
                 result["ids"] = raw_result.inserted_ids
             elif isinstance(raw_result, (DeleteResult, UpdateResult)):
