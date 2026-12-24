@@ -9,9 +9,14 @@ import re
 import pytest
 from bson.regex import Regex
 from pymongo import MongoClient
+from pymongo.results import InsertManyResult, InsertOneResult
 
 from mongodol.base import MongoCollectionPersister, operator_field_names
-from mongodol.stores import MongoCollectionMultipleDocsPersister
+from mongodol.stores import (
+    MongoCollectionFirstDocPersister,
+    MongoCollectionMultipleDocsPersister,
+    MongoCollectionUniqueDocPersister,
+)
 
 
 class _RecordingCollection:
@@ -121,7 +126,9 @@ def test_consistent_writes_unchanged():
 
 
 def test_on_write_filter_is_the_write_scope():
-    s, mgc = _store(filter={"tenant": {"$in": ["a", "b"]}}, on_write_filter={"tenant": "a"})
+    s, mgc = _store(
+        filter={"tenant": {"$in": ["a", "b"]}}, on_write_filter={"tenant": "a"}
+    )
     s.append({"x": 1})
     assert mgc.calls[0][1][0] == {"tenant": "a", "x": 1}
     with pytest.raises(ValueError, match="contradicts"):
@@ -164,3 +171,36 @@ def test_on_write_filter_confines_replace_and_delete():
     (_, delete_args, _), (_, _, replace_kwargs) = mgc.calls
     assert delete_args[0] == {"$and": [{}, {"tenant": "a"}, {"_id": 1}]}
     assert replace_kwargs["filter"] == {"$and": [{}, {"tenant": "a"}, {"_id": 2}]}
+
+
+# --------------------------------------------------------------------------------
+# What a write returns
+
+
+class _InsertingCollection(_RecordingCollection):
+    """Answers inserts as pymongo does, for documents that have an ``_id``."""
+
+    def insert_one(self, document):
+        self.calls.append(("insert_one", (document,), {}))
+        return InsertOneResult(document["_id"], acknowledged=True)
+
+    def insert_many(self, documents):
+        self.calls.append(("insert_many", (documents,), {}))
+        return InsertManyResult([d["_id"] for d in documents], acknowledged=True)
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [
+        MongoCollectionUniqueDocPersister,
+        MongoCollectionFirstDocPersister,
+        MongoCollectionMultipleDocsPersister,
+    ],
+)
+@pytest.mark.parametrize("_id", [0, "", False, None, 1, "a"])
+def test_append_and_extend_report_what_they_wrote_whatever_the_id(cls, _id):
+    s, _ = _store(cls)
+    mgc = getattr(s, "store", s).mgc = _InsertingCollection()
+    assert s.append({"_id": _id, "x": 1}) == {"n": 1, "ids": [str(_id)], "ok": True}
+    assert s.extend([{"_id": _id}]) == {"n": 1, "ids": [_id], "ok": True}
+    assert [name for name, _, _ in mgc.calls] == ["insert_one", "insert_many"]
