@@ -1,6 +1,6 @@
 """Pytest configuration for mongodol.
 
-Two responsibilities:
+Three responsibilities:
 
 1. Keep the ``mongodol/scrap`` directory out of collection (via the modern
    pytest ``pytest_ignore_collect(collection_path, config)`` hook — the
@@ -12,10 +12,16 @@ Two responsibilities:
    reachable server. When none is reachable (e.g. CI without a Mongo service)
    the MongoDB-dependent items are *skipped* rather than left to fail; when a
    server is available (local dev, or CI wired to one) they run normally.
+
+3. Let them run only in a database of their own. They empty and fill
+   ``DFLT_TEST_DB``, so the run claims it before the first test, stops if anything
+   is in it already, and drops it at the end.
 """
 
 import os
 import pathlib
+
+import pytest
 
 from mongodol.constants import DFLT_TEST_HOST
 
@@ -103,3 +109,24 @@ def pytest_collection_modifyitems(config, items):
     if deselected:
         config.hook.pytest_deselected(items=deselected)
         items[:] = kept
+
+
+def pytest_collection_finish(session):
+    """Claim the test database before the first test that needs a server, or stop."""
+    if session.config.option.collectonly or not any(
+        map(_requires_mongo, session.items)
+    ):
+        return
+    from mongodol.tests.util import TestDatabaseInUse, claim_test_database
+
+    try:
+        claim_test_database()
+    except TestDatabaseInUse as error:
+        raise pytest.UsageError(str(error)) from None
+
+
+def pytest_sessionfinish(session):
+    """Drop the test database, if this run claimed it."""
+    from mongodol.tests.util import drop_test_database
+
+    drop_test_database()
