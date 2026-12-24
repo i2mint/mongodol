@@ -85,21 +85,19 @@ class TrackableMixin:
         block around it) included. So does a flush that fails here: the next block starts
         without calls, and never repeats those that were executed before the failure.
         """
-        if exc_type is not None:
-            self.clear_tracks()
-            return
         try:
-            self.flush()
-        except BaseException:
+            if exc_type is None:
+                self.flush()
+        finally:
             self.clear_tracks()
-            raise
 
     # commit_execution
     def flush(self):
         """Execute all pending tracked calls, clear the tracks, and return the call results.
 
-        If that fails, the calls stay pending: ``flush`` again to retry (which repeats the
-        calls executed before the failure, if any), or drop them with ``clear_tracks``.
+        If that fails, the calls stay pending: ``flush`` again to retry, or drop them with
+        ``clear_tracks``. A retry repeats the calls executed before the failure, if any,
+        and finds an iterator given as an argument already consumed.
         """
         call_results = self._execute_tracks()
         self.clear_tracks()
@@ -294,7 +292,8 @@ _BULK_WRITE_SIGNATURES = {
 
 
 def _bulk_write_arguments(func_name: str, args: tuple, kwargs: dict) -> dict:
-    """The arguments of a recorded write, by name, whatever the recorded function calls them.
+    """The arguments of a recorded write, by name; given by position, they may have another
+    name in the store. Any other argument is refused, since a bulk write can't carry it.
 
     >>> _bulk_write_arguments('__setitem__', ({'_id': 1}, {'x': 2}), {})
     {'k': {'_id': 1}, 'v': {'x': 2}}
