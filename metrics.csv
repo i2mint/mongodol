@@ -1,8 +1,14 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T06:00:07.256385Z
-commit_sha,a270e641907458eb783db6cf339365541633c0c8
-commit_message,Merge 87ad07ad9cd9e26c1141d6a7ea47071bd024e20b into 1aa2fb65279215e6de8ad476d8de13d131fa821b
+timestamp,2026-12-24T06:00:10.085620Z
+commit_sha,87ad07ad9cd9e26c1141d6a7ea47071bd024e20b
+commit_message,"normalize_result: an unacknowledged write is ok False, n 0
+
+With write concern w=0 pymongo's results carry no counts. Deletes, updates and bulk
+writes raised, and inserts were reported as done. All now give ok: False and n: 0, plus
+the ids for inserts.
+
+Closes #33"
 python_version,3.10
 metrics.umpyre_stats.num_functions,177
 metrics.umpyre_stats.num_classes,35
@@ -31,4 +37,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.2194507122039795
+collection_duration_seconds,1.3700425624847412

@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 1.3700425624847412,
+  "commit_message": "normalize_result: an unacknowledged write is ok False, n 0\n\nWith write concern w=0 pymongo's results carry no counts. Deletes, updates and bulk\nwrites raised, and inserts were reported as done. All now give ok: False and n: 0, plus\nthe ids for inserts.\n\nCloses #33",
+  "commit_sha": "87ad07ad9cd9e26c1141d6a7ea47071bd024e20b",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 198,
+      "comment_lines_ratio": 0.05645851154833191,
+      "docs_lines": 1101,
+      "empty_lines": 667,
+      "empty_lines_ratio": 0.19019104647847163,
+      "files_analyzed": 14,
+      "function_lines": 2084,
+      "function_lines_ratio": 0.5942400912460792,
+      "mean_lines_per_function": 11.774011299435028,
+      "num_classes": 35,
+      "num_functions": 177,
+      "pypi_version": "0.1.18",
+      "total_lines": 3507
+    },
+    "wily": {
+      "cyclomatic_avg": 2.631868131868132,
+      "files_analyzed": 31,
+      "maintainability_index": 71.64891126937297,
+      "total_loc": 6304
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-24T05:59:58Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51522308251",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-24T06:00:10.085620Z",
+  "workflow_status": {}
+}
