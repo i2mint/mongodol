@@ -14,7 +14,7 @@ Some useful stores for mongoDB
 | [`MongoCollectionUniqueDocReader`](#mongodol.stores.MongoCollectionUniqueDocReader)([mgc, ...])        | A mongo collection (kv-)reader where s[key] is the dict (a mongo doc matching the key).        |
 | [`MongoStore`](#mongodol.stores.MongoStore)([store])                               | A `Store` wrapping a `MongoCollectionUniqueDocPersister`, built from host/db/collection names. |
 
-### *class* mongodol.stores.MongoCollectionFirstDocPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, , allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
+### *class* mongodol.stores.MongoCollectionFirstDocPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, `*`, allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
 
 Bases: `Store`
 
@@ -195,7 +195,7 @@ The distinct values of `key` across docs matching `filter` (merged with this sto
 
 The field names (from `getitem_projection`) that make up a value, or None if unset.
 
-### *class* mongodol.stores.MongoCollectionMultipleDocsPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, , allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
+### *class* mongodol.stores.MongoCollectionMultipleDocsPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, `*`, allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
 
 Bases: `Store`
 
@@ -363,7 +363,7 @@ The distinct values of `key` across docs matching `filter` (merged with this sto
 
 The field names (from `getitem_projection`) that make up a value, or None if unset.
 
-### *class* mongodol.stores.MongoCollectionPersisterWithResultMapping(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, , allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
+### *class* mongodol.stores.MongoCollectionPersisterWithResultMapping(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, `*`, allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
 
 Bases: [`MongoCollectionPersister`](mongodol.base.html.md#mongodol.base.MongoCollectionPersister)
 
@@ -377,7 +377,7 @@ Insert a single doc `v`, merged with `on_write_filter` if set, else this storeâ€
 
 Insert several docs `values`, each merged with `on_write_filter` if set, else this storeâ€™s filter.
 
-### *class* mongodol.stores.MongoCollectionUniqueDocPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, , allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
+### *class* mongodol.stores.MongoCollectionUniqueDocPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, `*`, allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
 
 Bases: `Store`
 

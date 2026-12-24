@@ -106,7 +106,7 @@ A base class to read from a mongo collection, or subset thereof, with the Mappin
 
 An “easier” interface for the common case where we just want to specify fixed fields for keys and vals.
 
-### *class* mongodol.base.MongoCollectionPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, , allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
+### *class* mongodol.base.MongoCollectionPersister(mgc=None, filter=None, on_write_filter=None, iter_projection=('_id',), getitem_projection=None, `*`, allow_operators_in_write_keys=None, \*\*mgc_find_kwargs)
 
 Bases: [`MongoCollectionReader`](#mongodol.base.MongoCollectionReader)
 

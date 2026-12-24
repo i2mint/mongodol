@@ -198,14 +198,14 @@ The shape of a normalized mongo write-operation result (see `normalize_result`).
 
 Wrap `v` in a `PersistentDict`/`PersistentList` if it’s a mapping/iterable, else return it as is.
 
-### mongodol.trans.normalize_result(obj, , method_names_to_normalize=('_\_setitem_\_', '_\_delitem_\_', 'append', 'extend', 'flush', 'commit'))
+### mongodol.trans.normalize_result(obj, `*`, method_names_to_normalize=('_\_setitem_\_', '_\_delitem_\_', 'append', 'extend', 'flush', 'commit'))
 
 Decorator to transform a pymongo result object to a WriteOpResult object.
 
 * **Parameters:**
   **func** ( *[*[*type*](https://docs.python.org/3/builtins/functions.html#type) *]*) – [description]
 
-### mongodol.trans.set_key_and_data_fields(store=None, , key_fields=None, data_fields=None, \_\_module_\_=None, \_\_name_\_=None, \_\_qualname_\_=None, \_\_doc_\_=None, \_\_annotations_\_=None, \_\_defaults_\_=None, \_\_kwdefaults_\_=None)
+### mongodol.trans.set_key_and_data_fields(store=None, `*`, key_fields=None, data_fields=None, \_\_module_\_=None, \_\_name_\_=None, \_\_qualname_\_=None, \_\_doc_\_=None, \_\_annotations_\_=None, \_\_defaults_\_=None, \_\_kwdefaults_\_=None)
 
 Decorator to set key_fields and data_fields on a store.
 

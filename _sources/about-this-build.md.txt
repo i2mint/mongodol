@@ -5,21 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-08 12:58 UTC** from commit <a href="https://github.com/i2mint/mongodol/commit/ae5417d9d49cbf0620ab0e512b48d30c30f13c82"><code>ae5417d</code></a> on branch <code>master</code>, for **mongodol 0.1.15** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-24 02:33 UTC** from commit <a href="https://github.com/i2mint/mongodol/commit/d8703c60a9fccb91d669ae843c75fc830f1f894f"><code>d8703c6</code></a> on branch <code>master</code>, for **mongodol 0.1.17** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.15) is behind the latest release on PyPI (0.1.16): `pip install mongodol` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/mongodol/commit/ae5417d9d49cbf0620ab0e512b48d30c30f13c82"><code>ae5417d9d49cbf0620ab0e512b48d30c30f13c82</code></a> |
+| Commit | <a href="https://github.com/i2mint/mongodol/commit/d8703c60a9fccb91d669ae843c75fc830f1f894f"><code>d8703c60a9fccb91d669ae843c75fc830f1f894f</code></a> |
 | Branch | <code>master</code> |
-| Tags at this commit | none |
+| Tags at this commit | <code>0.1.17</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/i2mint/mongodol</code> |
 
@@ -28,15 +26,15 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>i2mint/mongodol</code> |
-| Run | <a href="https://github.com/i2mint/mongodol/actions/runs/48064861451">48064861451</a> |
+| Run | <a href="https://github.com/i2mint/mongodol/actions/runs/51492113471">51492113471</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>ae5417d9d49cbf0620ab0e512b48d30c30f13c82</code> (in the history of the built commit) |
+| Event commit | <code>7ca72d35c4c486e417520d1269927005c2f18269</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.26 |
+| epythet | 0.2.32 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -55,14 +53,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mongodol/0.1.16/">0.1.16</a>, newer than the documented version (0.1.15).
+Latest release: <a href="https://pypi.org/project/mongodol/0.1.17/">0.1.17</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/mongodol && cd mongodol
-git checkout ae5417d9d49cbf0620ab0e512b48d30c30f13c82
-pip install "epythet==0.2.26"
+git checkout d8703c60a9fccb91d669ae843c75fc830f1f894f
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

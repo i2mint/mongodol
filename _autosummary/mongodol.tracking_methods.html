@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=e2f3408e"></script>
+    <script src="../_static/documentation_options.js?v=71734efd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.15" />
+  <meta name="docsearch:version" content="0.1.17" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -416,7 +416,7 @@
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#mongodol.tracking_methods.MongoBulkWritesMixin" title="mongodol.tracking_methods.MongoBulkWritesMixin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MongoBulkWritesMixin</span></code></a>()</p></td>
-<td><p>Used to accumulate write operations and execute them in bulk, efficiently</p></td>
+<td><p>Used to accumulate write operations and execute them in bulk, efficiently.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#mongodol.tracking_methods.TrackableMixin" title="mongodol.tracking_methods.TrackableMixin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TrackableMixin</span></code></a>()</p></td>
 <td><p>Mixin that provides a container for method call tracking, execution, and a context manager that will execute tracks and empty them.</p></td>
@@ -428,7 +428,8 @@
 <dt class="sig sig-object py" id="mongodol.tracking_methods.MongoBulkWritesMixin">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">mongodol.tracking_methods.</span></span><span class="sig-name descname"><span class="pre">MongoBulkWritesMixin</span></span><a class="reference internal" href="../_modules/mongodol/tracking_methods.html#MongoBulkWritesMixin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mongodol.tracking_methods.MongoBulkWritesMixin" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#mongodol.tracking_methods.TrackableMixin" title="mongodol.tracking_methods.TrackableMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">TrackableMixin</span></code></a></p>
-<p>Used to accumulate write operations and execute them in bulk, efficiently</p>
+<p>Used to accumulate write operations and execute them in bulk, efficiently.</p>
+<p><code class="docutils literal notranslate"><span class="pre">flush</span></code> returns pymongo’s <code class="docutils literal notranslate"><span class="pre">BulkWriteResult</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if nothing was recorded.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mongodol.tracking_methods.MongoBulkWritesMixin.commit">
 <span class="sig-name descname"><span class="pre">commit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mongodol.tracking_methods.MongoBulkWritesMixin.commit" title="Link to this definition">#</a></dt>
@@ -578,6 +579,17 @@ block.</p>
 <span class="go">21</span>
 </pre></div>
 </div>
+<p>If the block raises, the calls not yet flushed are dropped, not executed.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">d</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="gp">... </span>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">RuntimeError</span>: <span class="n">stop</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">],</span> <span class="n">d</span><span class="o">.</span><span class="n">_tracks</span>
+<span class="go">(21, [])</span>
+</pre></div>
+</div>
 <p>But if you really need/want to, you can perform these operations manually.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">assert</span> <span class="n">d</span><span class="o">.</span><span class="n">_tracks</span> <span class="o">==</span> <span class="p">[]</span>  <span class="c1"># see that we have no _tracks (these are deleted when we exit the with block</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span> <span class="o">=</span> <span class="mi">42</span>
@@ -682,6 +694,17 @@ block.</p>
 <span class="gp">... </span>    <span class="k">assert</span> <span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span>  <span class="c1"># still in the with block, so the operation hasn't executed yet</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span>  <span class="c1"># but now that we exited the block, we have d['a'] == 21</span>
 <span class="go">21</span>
+</pre></div>
+</div>
+<p>If the block raises, the calls not yet flushed are dropped, not executed.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">d</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="gp">... </span>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s1">'stop'</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">RuntimeError</span>: <span class="n">stop</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">d</span><span class="p">[</span><span class="s1">'a'</span><span class="p">],</span> <span class="n">d</span><span class="o">.</span><span class="n">_tracks</span>
+<span class="go">(21, [])</span>
 </pre></div>
 </div>
 <p>But if you really need/want to, you can perform these operations manually.</p>

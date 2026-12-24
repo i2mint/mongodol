@@ -14,7 +14,7 @@ Tracking functionality
 
 ### Classes
 
-| [`MongoBulkWritesMixin`](#mongodol.tracking_methods.MongoBulkWritesMixin)()   | Used to accumulate write operations and execute them in bulk, efficiently                                                           |
+| [`MongoBulkWritesMixin`](#mongodol.tracking_methods.MongoBulkWritesMixin)()   | Used to accumulate write operations and execute them in bulk, efficiently.                                                          |
 |---------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
 | [`TrackableMixin`](#mongodol.tracking_methods.TrackableMixin)()         | Mixin that provides a container for method call tracking, execution, and a context manager that will execute tracks and empty them. |
 
@@ -22,7 +22,9 @@ Tracking functionality
 
 Bases: [`TrackableMixin`](#mongodol.tracking_methods.TrackableMixin)
 
-Used to accumulate write operations and execute them in bulk, efficiently
+Used to accumulate write operations and execute them in bulk, efficiently.
+
+`flush` returns pymongo’s `BulkWriteResult`, or `None` if nothing was recorded.
 
 #### commit()
 
@@ -150,6 +152,19 @@ block.
 21
 ```
 
+If the block raises, the calls not yet flushed are dropped, not executed.
+
+```pycon
+>>> with d:
+...     d['a'] = 0
+...     raise RuntimeError('stop')
+Traceback (most recent call last):
+...
+RuntimeError: stop
+>>> d['a'], d._tracks
+(21, [])
+```
+
 But if you really need/want to, you can perform these operations manually.
 
 ```pycon
@@ -263,6 +278,19 @@ block.
 ...     assert d['a'] == 1  # still in the with block, so the operation hasn't executed yet
 >>> d['a']  # but now that we exited the block, we have d['a'] == 21
 21
+```
+
+If the block raises, the calls not yet flushed are dropped, not executed.
+
+```pycon
+>>> with d:
+...     d['a'] = 0
+...     raise RuntimeError('stop')
+Traceback (most recent call last):
+...
+RuntimeError: stop
+>>> d['a'], d._tracks
+(21, [])
 ```
 
 But if you really need/want to, you can perform these operations manually.

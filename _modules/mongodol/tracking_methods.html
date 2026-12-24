@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=e2f3408e"></script>
+    <script src="../../_static/documentation_options.js?v=71734efd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.15" />
+  <meta name="docsearch:version" content="0.1.17" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -789,8 +789,16 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>  <span class="c1"># TODO: Should we clear tracks on entry?</span>
         <span class="k">return</span> <span class="bp">self</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exc_type</span><span class="p">,</span> <span class="n">exc_value</span><span class="p">,</span> <span class="n">traceback</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">exc_type</span><span class="p">,</span> <span class="n">exc_value</span><span class="p">,</span> <span class="n">traceback</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Flush the tracks, or, if the block raised, drop them and let the error out.</span>
+
+<span class="sd">        That drops every call not yet flushed, those recorded before the block (or in a</span>
+<span class="sd">        block around it) included.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">exc_type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">clear_tracks</span><span class="p">()</span>
 
     <span class="c1"># commit_execution</span>
 <div class="viewcode-block" id="TrackableMixin.flush">
@@ -879,6 +887,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    ...     assert d['a'] == 1  # still in the with block, so the operation hasn't executed yet</span>
 <span class="sd">    &gt;&gt;&gt; d['a']  # but now that we exited the block, we have d['a'] == 21</span>
 <span class="sd">    21</span>
+
+<span class="sd">    If the block raises, the calls not yet flushed are dropped, not executed.</span>
+
+<span class="sd">    &gt;&gt;&gt; with d:</span>
+<span class="sd">    ...     d['a'] = 0</span>
+<span class="sd">    ...     raise RuntimeError('stop')</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">    ...</span>
+<span class="sd">    RuntimeError: stop</span>
+<span class="sd">    &gt;&gt;&gt; d['a'], d._tracks</span>
+<span class="sd">    (21, [])</span>
 
 <span class="sd">    But if you really need/want to, you can perform these operations manually.</span>
 
@@ -986,7 +1005,10 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="MongoBulkWritesMixin">
 <a class="viewcode-back" href="../../_autosummary/mongodol.tracking_methods.html#mongodol.tracking_methods.MongoBulkWritesMixin">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">MongoBulkWritesMixin</span><span class="p">(</span><span class="n">TrackableMixin</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Used to accumulate write operations and execute them in bulk, efficiently"""</span>
+<span class="w">    </span><span class="sd">"""Used to accumulate write operations and execute them in bulk, efficiently.</span>
+
+<span class="sd">    ``flush`` returns pymongo's ``BulkWriteResult``, or ``None`` if nothing was recorded.</span>
+<span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_execute_tracks</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">get_op_request</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -1021,6 +1043,8 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">op_requests</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">op_requests</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">op_requests</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># pymongo refuses an empty list of requests</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">mgc</span><span class="o">.</span><span class="n">bulk_write</span><span class="p">(</span><span class="n">requests</span><span class="o">=</span><span class="n">op_requests</span><span class="p">)</span>
 
     <span class="n">differ_writes</span> <span class="o">=</span> <span class="p">(</span>

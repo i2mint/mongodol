@@ -41,7 +41,7 @@ Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#Runti
 
 Raised when a unique index was required on some fields, but there is none.
 
-### mongodol.util.ensure_unique_index(collection, key_fields, , create=True)
+### mongodol.util.ensure_unique_index(collection, key_fields, `*`, create=True)
 
 Make sure mongo guarantees the unicity of `key_fields` in `collection`.
 
