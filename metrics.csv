@@ -1,18 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T05:59:50.659589Z
-commit_sha,86df229a14d2d657ec6c0e8bfeae4b1fc4476f09
-commit_message,"Bulk writes take their arguments by position, and a failed block is not sent again
-
-The requests of a block are the same whether a store class or a store instance is
-wrapped with with_bulk_writes, and whatever the store calls the arguments of its writes.
-A recorded call that has no key or value, that removes the empty key, or that is not a
-write that can be sent in bulk raises, and nothing of the block is sent.
-
-When the flush at the end of a block fails, its calls are dropped, so the next block
-sends only its own. A manual flush() that fails keeps them, for a retry.
-
-Closes #32"
+timestamp,2026-12-24T05:59:58.238494Z
+commit_sha,0dc92b1728212d88fee0ab2249904ebb9beb4edd
+commit_message,Merge 86df229a14d2d657ec6c0e8bfeae4b1fc4476f09 into 1aa2fb65279215e6de8ad476d8de13d131fa821b
 python_version,3.10
 metrics.umpyre_stats.num_functions,178
 metrics.umpyre_stats.num_classes,35
@@ -41,4 +31,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.5320532321929932
+collection_duration_seconds,1.1394455432891846

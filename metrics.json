@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.5320532321929932,
-  "commit_message": "Bulk writes take their arguments by position, and a failed block is not sent again\n\nThe requests of a block are the same whether a store class or a store instance is\nwrapped with with_bulk_writes, and whatever the store calls the arguments of its writes.\nA recorded call that has no key or value, that removes the empty key, or that is not a\nwrite that can be sent in bulk raises, and nothing of the block is sent.\n\nWhen the flush at the end of a block fails, its calls are dropped, so the next block\nsends only its own. A manual flush() that fails keeps them, for a retry.\n\nCloses #32",
-  "commit_sha": "86df229a14d2d657ec6c0e8bfeae4b1fc4476f09",
+  "collection_duration_seconds": 1.1394455432891846,
+  "commit_message": "Merge 86df229a14d2d657ec6c0e8bfeae4b1fc4476f09 into 1aa2fb65279215e6de8ad476d8de13d131fa821b",
+  "commit_sha": "0dc92b1728212d88fee0ab2249904ebb9beb4edd",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T05:59:50.659589Z",
+  "timestamp": "2026-12-24T05:59:58.238494Z",
   "workflow_status": {}
 }
