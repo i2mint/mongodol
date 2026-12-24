@@ -1,46 +1,44 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:35:02.405175Z
-commit_sha,6336b870820ef8596bec957fcbfedd4610cbcf9c
-commit_message,"append reports its result whatever the _id (#31)
+timestamp,2026-12-24T05:59:50.659589Z
+commit_sha,86df229a14d2d657ec6c0e8bfeae4b1fc4476f09
+commit_message,"Bulk writes take their arguments by position, and a failed block is not sent again
 
-* append reports its result whatever the _id
+The requests of a block are the same whether a store class or a store instance is
+wrapped with with_bulk_writes, and whatever the store calls the arguments of its writes.
+A recorded call that has no key or value, that removes the empty key, or that is not a
+write that can be sent in bulk raises, and nothing of the block is sent.
 
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+When the flush at the end of a block fails, its calls are dropped, so the next block
+sends only its own. A manual flush() that fails keeps them, for a retry.
 
-* Test a result without ids
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-
----------
-
-Co-authored-by: Claude Opus 5.6 <noreply@anthropic.com>"
+Closes #32"
 python_version,3.10
-metrics.umpyre_stats.num_functions,177
+metrics.umpyre_stats.num_functions,178
 metrics.umpyre_stats.num_classes,35
-metrics.umpyre_stats.total_lines,3500
-metrics.umpyre_stats.empty_lines,666
-metrics.umpyre_stats.comment_lines,198
-metrics.umpyre_stats.docs_lines,1098
-metrics.umpyre_stats.function_lines,2078
-metrics.umpyre_stats.empty_lines_ratio,0.19028571428571428
-metrics.umpyre_stats.comment_lines_ratio,0.05657142857142857
-metrics.umpyre_stats.function_lines_ratio,0.5937142857142857
-metrics.umpyre_stats.mean_lines_per_function,11.740112994350282
+metrics.umpyre_stats.total_lines,3538
+metrics.umpyre_stats.empty_lines,672
+metrics.umpyre_stats.comment_lines,199
+metrics.umpyre_stats.docs_lines,1111
+metrics.umpyre_stats.function_lines,2101
+metrics.umpyre_stats.empty_lines_ratio,0.18993781797625778
+metrics.umpyre_stats.comment_lines_ratio,0.05624646693046919
+metrics.umpyre_stats.function_lines_ratio,0.5938383267382702
+metrics.umpyre_stats.mean_lines_per_function,11.803370786516854
 metrics.umpyre_stats.files_analyzed,14
-metrics.umpyre_stats.pypi_version,0.1.17
+metrics.umpyre_stats.pypi_version,0.1.18
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T02:34:07Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T02:36:27Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51492492289
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51492868567
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.634349030470914
-metrics.wily.maintainability_index,71.81385570380183
-metrics.wily.total_loc,6225
+metrics.wily.cyclomatic_avg,2.627027027027027
+metrics.wily.maintainability_index,71.49966765626797
+metrics.wily.total_loc,6406
 metrics.wily.files_analyzed,31
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.1775705814361572
+collection_duration_seconds,1.5320532321929932
