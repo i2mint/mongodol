@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 1.515861988067627,
+  "commit_message": "A block of tracked calls lets errors through, drops its calls when it raises, and sends nothing when empty\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "9850e045d90083af9ee8793f7497c382ef8b7f01",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 198,
+      "comment_lines_ratio": 0.05663615560640732,
+      "docs_lines": 1095,
+      "empty_lines": 665,
+      "empty_lines_ratio": 0.19021739130434784,
+      "files_analyzed": 14,
+      "function_lines": 2074,
+      "function_lines_ratio": 0.5932494279176201,
+      "mean_lines_per_function": 11.717514124293785,
+      "num_classes": 35,
+      "num_functions": 177,
+      "pypi_version": "0.1.16",
+      "total_lines": 3496
+    },
+    "wily": {
+      "cyclomatic_avg": 2.6376404494382024,
+      "files_analyzed": 31,
+      "maintainability_index": 71.91555872040384,
+      "total_loc": 6177
+    },
+    "workflow_status": {
+      "last_run_status": "other",
+      "last_success_timestamp": "2026-12-08T12:59:18Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/49745439391",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-24T02:22:30.542841Z",
+  "workflow_status": {}
+}
