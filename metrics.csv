@@ -1,22 +1,20 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T02:22:52.535249Z
-commit_sha,3a6abc7e240df185b61364f816bd01a5272614de
-commit_message,"append reports its result whatever the _id
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+timestamp,2026-12-24T02:22:54.219738Z
+commit_sha,2fdb662d04a1fd217ecce8dcfeb67aa2e2cf7623
+commit_message,Merge 9850e045d90083af9ee8793f7497c382ef8b7f01 into c7bf5981b708c99eb50c9b927a812523812ac284
 python_version,3.10
 metrics.umpyre_stats.num_functions,177
 metrics.umpyre_stats.num_classes,35
-metrics.umpyre_stats.total_lines,3476
-metrics.umpyre_stats.empty_lines,662
+metrics.umpyre_stats.total_lines,3496
+metrics.umpyre_stats.empty_lines,665
 metrics.umpyre_stats.comment_lines,198
-metrics.umpyre_stats.docs_lines,1081
-metrics.umpyre_stats.function_lines,2057
-metrics.umpyre_stats.empty_lines_ratio,0.1904487917146145
-metrics.umpyre_stats.comment_lines_ratio,0.056962025316455694
-metrics.umpyre_stats.function_lines_ratio,0.5917721518987342
-metrics.umpyre_stats.mean_lines_per_function,11.621468926553673
+metrics.umpyre_stats.docs_lines,1095
+metrics.umpyre_stats.function_lines,2074
+metrics.umpyre_stats.empty_lines_ratio,0.19021739130434784
+metrics.umpyre_stats.comment_lines_ratio,0.05663615560640732
+metrics.umpyre_stats.function_lines_ratio,0.5932494279176201
+metrics.umpyre_stats.mean_lines_per_function,11.717514124293785
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.16
 metrics.workflow_status.last_run_status,success
@@ -24,13 +22,13 @@ metrics.workflow_status.last_success_timestamp,2026-12-24T02:22:38Z
 metrics.workflow_status.recent_failure_count,0
 metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51490625456
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.64756446991404
-metrics.wily.maintainability_index,72.3838953121097
-metrics.wily.total_loc,6098
+metrics.wily.cyclomatic_avg,2.6376404494382024
+metrics.wily.maintainability_index,71.91555872040384
+metrics.wily.total_loc,6177
 metrics.wily.files_analyzed,31
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.0545592308044434
+collection_duration_seconds,1.381164789199829
