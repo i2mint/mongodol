@@ -78,8 +78,12 @@ class TrackableMixin:
     def __enter__(self):  # TODO: Should we clear tracks on entry?
         return self
 
-    def __exit__(self, exc_type, exc_value, traceback):
-        return self.flush()
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        """Flush the tracks, or drop them if the block raised (the error propagates)."""
+        if exc_type is None:
+            self.flush()
+        else:
+            self.clear_tracks()
 
     # commit_execution
     def flush(self):
@@ -159,6 +163,17 @@ def track_method_calls(
     ...     assert d['a'] == 1  # still in the with block, so the operation hasn't executed yet
     >>> d['a']  # but now that we exited the block, we have d['a'] == 21
     21
+
+    If the block raises, the calls accumulated in it are dropped, not executed.
+
+    >>> with d:
+    ...     d['a'] = 0
+    ...     raise RuntimeError('stop')
+    Traceback (most recent call last):
+    ...
+    RuntimeError: stop
+    >>> d['a'], d._tracks
+    (21, [])
 
     But if you really need/want to, you can perform these operations manually.
 
@@ -257,7 +272,10 @@ def consume(gen):
 
 
 class MongoBulkWritesMixin(TrackableMixin):
-    """Used to accumulate write operations and execute them in bulk, efficiently"""
+    """Used to accumulate write operations and execute them in bulk, efficiently.
+
+    ``flush`` returns pymongo's ``BulkWriteResult``, or ``None`` if nothing was recorded.
+    """
 
     def _execute_tracks(self):
         def get_op_request(func, *args, **kwargs):
@@ -292,6 +310,8 @@ class MongoBulkWritesMixin(TrackableMixin):
                 op_requests.extend(request)
             else:
                 op_requests.append(request)
+        if not op_requests:
+            return None  # pymongo refuses an empty list of requests
         return self.mgc.bulk_write(requests=op_requests)
 
     differ_writes = (
