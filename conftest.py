@@ -15,7 +15,8 @@ Three responsibilities:
 
 3. Let them run only in a database of their own. They empty and fill
    ``DFLT_TEST_DB``, so the run claims it before the first test, stops if anything
-   is in it already, and drops it at the end.
+   is in it already, and drops it at the end. (``mongodol/tests/conftest.py`` does it
+   for a run that does not load this file.)
 """
 
 import os
@@ -44,6 +45,10 @@ _MONGO_DOCTEST_NAMES = frozenset({"mongodol.util.get_mongo_collection_pymongo_ob
 _MONGO_FREE_TEST_STEMS = frozenset(
     {"pymongo4_compat_test", "tracking_methods_test", "write_scope_test"}
 )
+
+
+#: Drops the test database this run claimed, if it did.
+_DROP_TEST_DATABASE = pytest.StashKey()
 
 
 def pytest_ignore_collect(collection_path, config):
@@ -117,16 +122,16 @@ def pytest_collection_finish(session):
         map(_requires_mongo, session.items)
     ):
         return
+    from pymongo.errors import ServerSelectionTimeoutError
+
     from mongodol.tests.util import TestDatabaseInUse, claim_test_database
 
     try:
-        claim_test_database()
-    except TestDatabaseInUse as error:
+        session.config.stash[_DROP_TEST_DATABASE] = claim_test_database()
+    except (TestDatabaseInUse, ServerSelectionTimeoutError) as error:
         raise pytest.UsageError(str(error)) from None
 
 
 def pytest_sessionfinish(session):
     """Drop the test database, if this run claimed it."""
-    from mongodol.tests.util import drop_test_database
-
-    drop_test_database()
+    session.config.stash.get(_DROP_TEST_DATABASE, lambda: None)()
