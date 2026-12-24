@@ -1,17 +1,17 @@
 # About this build
 
-This documentation was built on **2026-12-24 06:20 UTC** from commit 3e08d03 on branch master, for **mongodol 0.1.20** (from pyproject.toml).
+This documentation was built on **2026-12-24 07:01 UTC** from commit fcb0b14 on branch master, for **mongodol 0.1.20** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.20) is ahead of the latest release on PyPI (0.1.19): these docs describe unreleased code.
+- The documented version (0.1.20) is behind the latest release on PyPI (0.1.21): `pip install mongodol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 3e08d036019ee91a0a46d3edf7d376083100b7bb |
+| Commit              | fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/mongodol                                                               |
-| Run          | 51525323379                                                                   |
+| Run          | 51531630565                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | 13507d8e457ffd84877b20e5b2d38c139372756c (in the history of the built commit) |
+| Event commit | fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.19, older than the documented version (0.1.20).
+Latest release: 0.1.21, newer than the documented version (0.1.20).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/mongodol && cd mongodol
-git checkout 3e08d036019ee91a0a46d3edf7d376083100b7bb
+git checkout fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

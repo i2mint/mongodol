@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T06:20:38Z",
+  "built_at": "2026-12-24T07:01:51Z",
   "package": {
     "name": "mongodol",
     "version": "0.1.20",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "3e08d036019ee91a0a46d3edf7d376083100b7bb",
-    "short_commit": "3e08d03",
+    "commit": "fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
+    "short_commit": "fcb0b14",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/mongodol",
-    "commit_url": "https://github.com/i2mint/mongodol/commit/3e08d036019ee91a0a46d3edf7d376083100b7bb",
+    "commit_url": "https://github.com/i2mint/mongodol/commit/fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/mongodol",
-    "sha": "13507d8e457ffd84877b20e5b2d38c139372756c",
+    "sha": "fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51525323379",
-    "run_url": "https://github.com/i2mint/mongodol/actions/runs/51525323379",
+    "run_id": "51531630565",
+    "run_url": "https://github.com/i2mint/mongodol/actions/runs/51531630565",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.19",
-    "relation": "ahead",
+    "latest": "0.1.21",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout 3e08d036019ee91a0a46d3edf7d376083100b7bb\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.1.20) is ahead of the latest release on PyPI (0.1.19): these docs describe unreleased code."
+      "The documented version (0.1.20) is behind the latest release on PyPI (0.1.21): `pip install mongodol` gives newer code than these docs describe."
     ]
   }
 }
