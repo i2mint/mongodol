@@ -4,13 +4,14 @@
 def test_set_key_and_data_fields():
     from mongodol.base import MongoCollectionCollection
     from mongodol.stores import MongoCollectionFirstDocPersister
+    from mongodol.constants import DFLT_TEST_DB
     from mongodol.trans import set_key_and_data_fields
 
     def delete_all_keys(store):
         for k in store:
             del store[k]
 
-    mgc_path = 'test/scrap'
+    mgc_path = f'{DFLT_TEST_DB}/scrap'
     raw = MongoCollectionCollection(mgc_path)
     s = MongoCollectionFirstDocPersister(mgc_path)
     delete_all_keys(s)

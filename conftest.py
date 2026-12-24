@@ -1,6 +1,6 @@
 """Pytest configuration for mongodol.
 
-Two responsibilities:
+Three responsibilities:
 
 1. Keep the ``mongodol/scrap`` directory out of collection (via the modern
    pytest ``pytest_ignore_collect(collection_path, config)`` hook — the
@@ -12,10 +12,17 @@ Two responsibilities:
    reachable server. When none is reachable (e.g. CI without a Mongo service)
    the MongoDB-dependent items are *skipped* rather than left to fail; when a
    server is available (local dev, or CI wired to one) they run normally.
+
+3. Let them run only in a database of their own. They empty and fill
+   ``DFLT_TEST_DB``, so the run claims it before the first test, stops if anything
+   is in it already, and drops it at the end. (``mongodol/tests/conftest.py`` does it
+   for a run that does not load this file.)
 """
 
 import os
 import pathlib
+
+import pytest
 
 from mongodol.constants import DFLT_TEST_HOST
 
@@ -38,6 +45,10 @@ _MONGO_DOCTEST_NAMES = frozenset({"mongodol.util.get_mongo_collection_pymongo_ob
 _MONGO_FREE_TEST_STEMS = frozenset(
     {"pymongo4_compat_test", "tracking_methods_test", "write_scope_test"}
 )
+
+
+#: Drops the test database this run claimed, if it did.
+_DROP_TEST_DATABASE = pytest.StashKey()
 
 
 def pytest_ignore_collect(collection_path, config):
@@ -103,3 +114,24 @@ def pytest_collection_modifyitems(config, items):
     if deselected:
         config.hook.pytest_deselected(items=deselected)
         items[:] = kept
+
+
+def pytest_collection_finish(session):
+    """Claim the test database before the first test that needs a server, or stop."""
+    if session.config.option.collectonly or not any(
+        map(_requires_mongo, session.items)
+    ):
+        return
+    from pymongo.errors import ServerSelectionTimeoutError
+
+    from mongodol.tests.util import TestDatabaseInUse, claim_test_database
+
+    try:
+        session.config.stash[_DROP_TEST_DATABASE] = claim_test_database()
+    except (TestDatabaseInUse, ServerSelectionTimeoutError) as error:
+        raise pytest.UsageError(str(error)) from None
+
+
+def pytest_sessionfinish(session):
+    """Drop the test database, if this run claimed it."""
+    session.config.stash.get(_DROP_TEST_DATABASE, lambda: None)()
