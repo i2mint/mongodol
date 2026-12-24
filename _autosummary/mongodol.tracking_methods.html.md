@@ -25,10 +25,15 @@ Bases: [`TrackableMixin`](#mongodol.tracking_methods.TrackableMixin)
 Used to accumulate write operations and execute them in bulk, efficiently.
 
 `flush` returns pymongo’s `BulkWriteResult`, or `None` if nothing was recorded.
+It raises, and sends nothing, if a recorded call is not a write it can send in bulk.
 
 #### commit()
 
 Execute all pending tracked calls, clear the tracks, and return the call results.
+
+If that fails, the calls stay pending: `flush` again to retry, or drop them with
+`clear_tracks`. A retry repeats the calls executed before the failure, if any,
+and finds an iterator given as an argument already consumed.
 
 ### *class* mongodol.tracking_methods.TrackableMixin
 
@@ -51,6 +56,10 @@ Discard all pending tracked calls without executing them.
 #### flush()
 
 Execute all pending tracked calls, clear the tracks, and return the call results.
+
+If that fails, the calls stay pending: `flush` again to retry, or drop them with
+`clear_tracks`. A retry repeats the calls executed before the failure, if any,
+and finds an iterator given as an argument already consumed.
 
 #### tracks_factory
 
