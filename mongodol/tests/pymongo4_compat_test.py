@@ -102,6 +102,9 @@ def _with_instance_attribute(name):
         MongoCollectionUniqueDocPersister(_unconnected(), on_write_filter={"t": "a"}),
         MongoCollectionReader(_unconnected(), limit=1),
         MongoCollectionReader(_unconnected(), skip=1),
+        type("Some", (MongoCollectionReader,), {"__iter__": lambda self: iter(())})(
+            _unconnected()
+        ),
         MongoCollectionReader(_unconnected(), min=[("_id", 3)], hint=[("_id", 1)]),
         _with_instance_attribute("_id_of_key"),
         _with_instance_attribute("_key_of_id"),

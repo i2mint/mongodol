@@ -34,10 +34,17 @@ def track_calls_of_method(method: Callable, execute_call=True, tracks_factory=li
 
 
 def track_calls_without_executing(method: Callable):
-    """Wrap ``method`` so every call is appended to ``self._tracks``, but never actually run."""
+    """Wrap ``method`` so every call is appended to ``self._tracks``, but never actually run.
+
+    A list is recorded as it is at the call: the caller may refill it for the next one."""
+
+    def as_given(argument):
+        return [*argument] if type(argument) is list else argument
 
     @wraps(method)
     def tracked_method(self, *args, **kwargs):
+        args = tuple(map(as_given, args))
+        kwargs = {name: as_given(value) for name, value in kwargs.items()}
         self._tracks.append((method, args, kwargs))
 
     return tracked_method
@@ -234,7 +241,7 @@ def track_method_calls(
 
         @add_tracked_methods(tracked_methods, calls_tracker)
         class TrackedObj(tracking_mixin, obj):
-            _is_tracker = True
+            pass
 
         return TrackedObj
 
@@ -242,8 +249,6 @@ def track_method_calls(
 
         @add_tracked_methods(tracked_methods, calls_tracker)
         class TrackedObj(tracking_mixin, LocalProxy):
-            _is_tracker = True
-
             def __init__(
                 self,
                 local,
@@ -273,9 +278,12 @@ def add_tracked_methods(
 
     def _add_tracked_methods(cls):
         assert hasattr(cls, "_tracks")
+        tracked = {}
         for method_name in tracked_methods:
             method_to_track = getattr(cls, method_name)
             setattr(cls, method_name, calls_tracker(method_to_track))
+            tracked[method_name] = vars(cls)[method_name]
+        cls._tracked_here = tracked
         return cls
 
     return _add_tracked_methods
@@ -319,8 +327,14 @@ def _bulk_write_arguments(func_name: str, args: tuple, kwargs: dict) -> dict:
         raise TypeError(f"Can't send this {func_name} call in bulk: {error}") from error
 
 
-def _is_tracker(cls) -> bool:
-    return vars(cls).get("_is_tracker") is True  # dol copies it to a wrapper, otherwise
+def _is_tracked(cls, name: str) -> bool:
+    """Whether what ``cls`` itself has under ``name`` is there to record the calls."""
+    tracked = vars(cls).get("_tracked_here")
+    return (
+        isinstance(tracked, dict)  # dol gives a wrapper an attribute of this name too
+        and name in tracked
+        and tracked[name] is vars(cls).get(name)  # not replaced since
+    )
 
 
 def _method_of_layer(layer, name: str, *, is_recorded: bool):
@@ -333,13 +347,13 @@ def _method_of_layer(layer, name: str, *, is_recorded: bool):
         return vars(layer)[name]
     classes = type(layer).__mro__
     if is_recorded:
-        first = next(i for i, cls in enumerate(classes) if _is_tracker(cls))
-        classes = classes[first + 1 :]
+        tracked = (i for i, cls in enumerate(classes) if _is_tracked(cls, name))
+        classes = classes[next(tracked, -1) + 1 :]
     return next(
         (
             vars(cls)[name]
             for cls in classes
-            if name in vars(cls) and not _is_tracker(cls)
+            if name in vars(cls) and not _is_tracked(cls, name)
         ),
         None,
     )
@@ -404,7 +418,9 @@ class MongoBulkWritesMixin(TrackableMixin):
     and its calls are refused: put the bulk writes inside of it.
 
     ``update``, ``pop`` and the like are recorded as the writes that they make on a wrapped
-    class. On a wrapped instance they are methods of the store inside, and write at once.
+    class. On a wrapped instance they are methods of the store inside, and not recorded here.
+
+    Documents are recorded as given, not copied: change them only once they are sent.
     """
 
     def _execute_tracks(self):

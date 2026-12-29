@@ -2,6 +2,7 @@
 and are executed at the end of a ``with`` block, unless it raises. No server needed."""
 
 from collections import UserDict
+from unittest import mock
 
 import pytest
 import dol
@@ -15,6 +16,8 @@ from mongodol.stores import (
     MongoCollectionUniqueDocPersister,
 )
 from mongodol.tracking_methods import (
+    MongoBulkWritesMixin,
+    add_tracked_methods,
     track_calls_without_executing,
     track_method_calls,
     with_bulk_writes,
@@ -598,3 +601,64 @@ def test_a_write_that_an_instance_has_disabled_is_not_sent(cls, around):
             with s:
                 write()
     assert collection.sent == []
+
+
+def _many(**codec):
+    cls = MongoCollectionMultipleDocsPersister
+    return _bulk(wrap_kvs(cls, **codec) if codec else cls, "class")
+
+
+@pytest.mark.parametrize("docs", [[], ()])
+def test_a_block_that_has_no_documents_for_a_key_sends_nothing(docs):
+    s, collection = _many()
+    with pytest.raises(TypeError, match="No documents"):
+        with s:
+            s[{"g": 1}] = docs
+    assert collection.sent == []
+
+
+def test_a_list_that_is_used_again_is_sent_as_it_was():
+    s, collection = _many()
+    batch = []
+    with s:
+        for g in (1, 2):
+            batch[:] = [{"x": g}]
+            s[{"g": g}] = batch
+        batch.clear()
+    ((_, first, _, second),) = collection.sent
+    assert (first._doc["x"], second._doc["x"]) == (1, 2)
+
+
+def test_a_flush_again_without_its_documents_sends_nothing():
+    s, collection = _many(value_encoder=list)
+    s[{"g": 1}] = iter([{"x": 1}])
+    with mock.patch.object(collection, "bulk_write", side_effect=ConnectionError):
+        with pytest.raises(ConnectionError):
+            s.flush()
+    with pytest.raises(TypeError, match="No documents"):
+        s.flush()
+    assert collection.sent == []
+
+
+@pytest.mark.parametrize("wrapped", ["class", "instance"])
+def test_a_write_that_replaces_a_tracked_one_is_not_skipped(wrapped):
+    cls = dol.trans.mk_read_only(_tracked(wrap_kvs(MongoCollectionPersister, **_CODEC)))
+    s, collection = _bulk(cls, wrapped)
+    with pytest.raises(TypeError, match="^Can't send "):
+        with s:
+            s["a"] = "b"
+    assert collection.sent == []
+
+
+def test_a_class_with_tracked_methods_added_writes_in_bulk():
+    @add_tracked_methods(_WRITES, track_calls_without_executing)
+    class Bulk(MongoBulkWritesMixin, wrap_kvs(MongoCollectionPersister, **_CODEC)):
+        pass
+
+    direct, expected = _made(wrap_kvs(MongoCollectionPersister, **_CODEC))
+    direct["a"] = 1
+    s, collection = _made(Bulk)
+    with s:
+        s["a"] = 1
+        assert collection.sent == []
+    assert collection.sent == expected.sent

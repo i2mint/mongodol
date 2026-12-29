@@ -218,7 +218,9 @@ class MongoCollectionMultipleDocsPersister(MongoCollectionPersisterWithResultMap
 
     def _setitem_requests(self, k, v):
         delete_filter, new_docs = self._filter_and_new_docs(k, v)
-        return [DeleteMany(delete_filter), *map(InsertOne, new_docs)]
+        if not (inserts := [*map(InsertOne, new_docs)]):  # as insert_many does
+            raise TypeError(f"No documents to write under this key: {k}")
+        return [DeleteMany(delete_filter), *inserts]
 
 
 class MongoStore(Store):
