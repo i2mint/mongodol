@@ -1,36 +1,34 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T19:30:16.779720Z
-commit_sha,c4006701eb50278de26c668471f7d7c80407a865
-commit_message,"Leave the stores that write in their own way to their own writes
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+timestamp,2026-12-29T20:01:34.113993Z
+commit_sha,852402b6599235ae6625a89928f09291ff1263ba
+commit_message,Merge e1177682178dc3514de863d6b5621d540ab8553f into 5850d6fbbe6d95dd44b8e24d8dea4f2b03e91778
 python_version,3.10
-metrics.umpyre_stats.num_functions,191
+metrics.umpyre_stats.num_functions,190
 metrics.umpyre_stats.num_classes,35
-metrics.umpyre_stats.total_lines,3741
-metrics.umpyre_stats.empty_lines,711
-metrics.umpyre_stats.comment_lines,202
-metrics.umpyre_stats.docs_lines,1134
-metrics.umpyre_stats.function_lines,2255
-metrics.umpyre_stats.empty_lines_ratio,0.19005613472333602
-metrics.umpyre_stats.comment_lines_ratio,0.05399625768511093
-metrics.umpyre_stats.function_lines_ratio,0.6027800053461642
-metrics.umpyre_stats.mean_lines_per_function,11.806282722513089
+metrics.umpyre_stats.total_lines,3721
+metrics.umpyre_stats.empty_lines,707
+metrics.umpyre_stats.comment_lines,200
+metrics.umpyre_stats.docs_lines,1138
+metrics.umpyre_stats.function_lines,2253
+metrics.umpyre_stats.empty_lines_ratio,0.19000268744961032
+metrics.umpyre_stats.comment_lines_ratio,0.05374899220639613
+metrics.umpyre_stats.function_lines_ratio,0.6054823972050524
+metrics.umpyre_stats.mean_lines_per_function,11.857894736842105
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.21
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-29T18:51:03Z
+metrics.workflow_status.last_success_timestamp,2026-12-29T19:30:22Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/52589688018
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/52596720100
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.63659793814433
-metrics.wily.maintainability_index,70.27976706126422
-metrics.wily.total_loc,7427
+metrics.wily.cyclomatic_avg,2.618798955613577
+metrics.wily.maintainability_index,70.42193338753934
+metrics.wily.total_loc,7372
 metrics.wily.files_analyzed,33
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.006631851196289
+collection_duration_seconds,0.7214815616607666
