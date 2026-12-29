@@ -1,8 +1,10 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T20:01:34.113993Z
-commit_sha,852402b6599235ae6625a89928f09291ff1263ba
-commit_message,Merge e1177682178dc3514de863d6b5621d540ab8553f into 5850d6fbbe6d95dd44b8e24d8dea4f2b03e91778
+timestamp,2026-12-29T20:01:40.766667Z
+commit_sha,e1177682178dc3514de863d6b5621d540ab8553f
+commit_message,"A bulk block follows each wrapper once, whatever is tracked inside
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,190
 metrics.umpyre_stats.num_classes,35
@@ -31,4 +33,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,0.7214815616607666
+collection_duration_seconds,0.8522248268127441
