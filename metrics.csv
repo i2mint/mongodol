@@ -1,39 +1,36 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-24T07:01:15.744999Z
-commit_sha,fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a
-commit_message,"The tests run only in a database they made (#36)
+timestamp,2026-12-29T18:50:36.677613Z
+commit_sha,00a89220e2c3a300f417ea356dfa1f6d93aa1d62
+commit_message,"Bulk writes map keys and values as the store does, and stores take a plain field name or another store
 
-A pytest run claims the test database before the first test that needs a server, stops
-with a message if it already has a collection, and drops it at the end while the claim is
-its own. A run without the root conftest.py does the same. trans_test uses that database
-too. Outside pytest the helpers are as before."
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
-metrics.umpyre_stats.num_functions,180
+metrics.umpyre_stats.num_functions,188
 metrics.umpyre_stats.num_classes,35
-metrics.umpyre_stats.total_lines,3576
-metrics.umpyre_stats.empty_lines,683
-metrics.umpyre_stats.comment_lines,200
-metrics.umpyre_stats.docs_lines,1118
-metrics.umpyre_stats.function_lines,2123
-metrics.umpyre_stats.empty_lines_ratio,0.19099552572706935
-metrics.umpyre_stats.comment_lines_ratio,0.05592841163310962
-metrics.umpyre_stats.function_lines_ratio,0.5936800894854586
-metrics.umpyre_stats.mean_lines_per_function,11.794444444444444
+metrics.umpyre_stats.total_lines,3677
+metrics.umpyre_stats.empty_lines,702
+metrics.umpyre_stats.comment_lines,201
+metrics.umpyre_stats.docs_lines,1130
+metrics.umpyre_stats.function_lines,2205
+metrics.umpyre_stats.empty_lines_ratio,0.1909165080228447
+metrics.umpyre_stats.comment_lines_ratio,0.05466412836551537
+metrics.umpyre_stats.function_lines_ratio,0.5996736469948327
+metrics.umpyre_stats.mean_lines_per_function,11.72872340425532
 metrics.umpyre_stats.files_analyzed,14
-metrics.umpyre_stats.pypi_version,0.1.20
+metrics.umpyre_stats.pypi_version,0.1.21
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T06:58:02Z
+metrics.workflow_status.last_success_timestamp,2026-12-24T07:02:35Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51531155026
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51531974762
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,2.585
-metrics.wily.maintainability_index,71.45766628537596
-metrics.wily.total_loc,6816
+metrics.wily.cyclomatic_avg,2.610215053763441
+metrics.wily.maintainability_index,70.70624176599414
+metrics.wily.total_loc,7177
 metrics.wily.files_analyzed,33
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.182328462600708
+collection_duration_seconds,1.140216588973999

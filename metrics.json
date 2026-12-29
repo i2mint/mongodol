@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.182328462600708,
-  "commit_message": "The tests run only in a database they made (#36)\n\nA pytest run claims the test database before the first test that needs a server, stops\nwith a message if it already has a collection, and drops it at the end while the claim is\nits own. A run without the root conftest.py does the same. trans_test uses that database\ntoo. Outside pytest the helpers are as before.",
-  "commit_sha": "fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
+  "collection_duration_seconds": 1.140216588973999,
+  "commit_message": "Bulk writes map keys and values as the store does, and stores take a plain field name or another store\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "00a89220e2c3a300f417ea356dfa1f6d93aa1d62",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -11,36 +11,36 @@
       "statements_total": 0
     },
     "umpyre_stats": {
-      "comment_lines": 200,
-      "comment_lines_ratio": 0.05592841163310962,
-      "docs_lines": 1118,
-      "empty_lines": 683,
-      "empty_lines_ratio": 0.19099552572706935,
+      "comment_lines": 201,
+      "comment_lines_ratio": 0.05466412836551537,
+      "docs_lines": 1130,
+      "empty_lines": 702,
+      "empty_lines_ratio": 0.1909165080228447,
       "files_analyzed": 14,
-      "function_lines": 2123,
-      "function_lines_ratio": 0.5936800894854586,
-      "mean_lines_per_function": 11.794444444444444,
+      "function_lines": 2205,
+      "function_lines_ratio": 0.5996736469948327,
+      "mean_lines_per_function": 11.72872340425532,
       "num_classes": 35,
-      "num_functions": 180,
-      "pypi_version": "0.1.20",
-      "total_lines": 3576
+      "num_functions": 188,
+      "pypi_version": "0.1.21",
+      "total_lines": 3677
     },
     "wily": {
-      "cyclomatic_avg": 2.585,
+      "cyclomatic_avg": 2.610215053763441,
       "files_analyzed": 33,
-      "maintainability_index": 71.45766628537596,
-      "total_loc": 6816
+      "maintainability_index": 70.70624176599414,
+      "total_loc": 7177
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-24T06:58:02Z",
+      "last_success_timestamp": "2026-12-24T07:02:35Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51531155026",
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51531974762",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-24T07:01:15.744999Z",
+  "timestamp": "2026-12-29T18:50:36.677613Z",
   "workflow_status": {}
 }
