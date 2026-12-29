@@ -2,16 +2,22 @@
 and are executed at the end of a ``with`` block, unless it raises. No server needed."""
 
 import pytest
-from pymongo import DeleteOne, InsertOne, MongoClient, ReplaceOne
+import dol
+from pymongo import DeleteMany, DeleteOne, InsertOne, MongoClient, ReplaceOne
 from pymongo.errors import InvalidOperation
 from pymongo.results import BulkWriteResult
 
 from mongodol.base import MongoCollectionPersister
+from mongodol.stores import (
+    MongoCollectionMultipleDocsPersister,
+    MongoCollectionUniqueDocPersister,
+)
 from mongodol.tracking_methods import (
     track_calls_without_executing,
     track_method_calls,
     with_bulk_writes,
 )
+from mongodol.trans import wrap_kvs
 
 
 def test_class_wrapping_records_a_named_function():
@@ -166,7 +172,9 @@ def test_a_store_may_name_the_arguments_of_its_writes_as_it_likes():
         def extend(self, docs):
             """Nor this."""
 
-    s = _persister(with_bulk_writes(Store, tracked_methods={*_WRITES, "append", "extend"}))
+    s = _persister(
+        with_bulk_writes(Store, tracked_methods={*_WRITES, "append", "extend"})
+    )
     with s:
         s[{"_id": 1}] = {"x": 1}
         del s[{"_id": 2}]
@@ -262,3 +270,200 @@ def test_a_block_whose_calls_fail_does_not_repeat_them():
     with d:
         pass
     assert done == [1.0] and d._tracks == []
+
+
+# --------------------------------------------------------------------------------
+# The same documents are written with and without bulk writes
+
+
+class _Collection(_BulkCollection):
+    """Keeps every write it is asked for, as the requests of a bulk write."""
+
+    codec_options = None
+
+    def replace_one(self, filter, replacement, upsert):
+        self.sent.append([ReplaceOne(filter, replacement, upsert=upsert)])
+
+    def delete_one(self, filter):
+        self.sent.append([DeleteOne(filter)])
+
+    def delete_many(self, filter):
+        self.sent.append([DeleteMany(filter)])
+
+    def insert_one(self, document):
+        self.sent.append([InsertOne(document)])
+
+    def insert_many(self, documents):
+        self.sent.append([InsertOne(d) for d in documents])
+
+
+_CODEC = dict(
+    key_encoder=lambda k: {"_id": f"key {k}"},
+    key_decoder=lambda k: k["_id"][4:],
+    value_encoder=lambda v: {"data": v},
+    value_decoder=lambda v: v["data"],
+)
+_OUTER_CODEC = dict(key_encoder=str.lower, value_encoder=lambda v: v + 1)
+
+
+class _Subclass(wrap_kvs(MongoCollectionPersister, **_CODEC)):
+    """Adds nothing."""
+
+
+#: name: (class, key, value, what append takes)
+_STORES = {
+    "plain": (MongoCollectionPersister, {"_id": 1}, {"x": 1}, {"x": 2}),
+    "values only": (MongoCollectionUniqueDocPersister, {"_id": 1}, {"x": 1}, {"x": 2}),
+    "dol": (dol.wrap_kvs(MongoCollectionPersister, **_CODEC), "a", 1, {"x": 2}),
+    "mongodol": (wrap_kvs(MongoCollectionPersister, **_CODEC), "a", 1, 2),
+    "subclass": (_Subclass, "a", 1, 2),
+    "two layers": (
+        wrap_kvs(wrap_kvs(MongoCollectionPersister, **_CODEC), **_OUTER_CODEC),
+        "A",
+        1,
+        2,
+    ),
+    "dol over mongodol": (
+        dol.wrap_kvs(wrap_kvs(MongoCollectionPersister, **_CODEC), **_OUTER_CODEC),
+        "A",
+        1,
+        2,
+    ),
+    "many docs": (
+        MongoCollectionMultipleDocsPersister,
+        {"g": 1},
+        [{"x": 1}, {"x": 2}],
+        {"x": 3},
+    ),
+    "one of many docs": (
+        MongoCollectionMultipleDocsPersister,
+        {"g": 1},
+        {"x": 1},
+        {"x": 3},
+    ),
+}
+
+
+def _with_collection(store):
+    leaf = store
+    while "store" in vars(leaf):
+        leaf = leaf.store
+    leaf.mgc = _Collection()
+    return store, leaf.mgc
+
+
+def _made(cls):
+    unconnected = MongoClient("mongodb://localhost:1", connect=False)["db"]["c"]
+    return _with_collection(cls(unconnected, filter={"t": "a"}))
+
+
+def _bulk(cls, wrapped, *names):
+    if wrapped == "class":
+        return _made(with_bulk_writes(cls, tracked_methods={*_WRITES, *names}))
+    store, collection = _made(cls)
+    return with_bulk_writes(store, tracked_methods={*_WRITES, *names}), collection
+
+
+def _writes(k, v, doc):
+    yield "set", lambda s: s.__setitem__(k, v)
+    yield "delete", lambda s: s.__delitem__(k)
+    yield "append", lambda s: s.append(doc)
+    yield "extend", lambda s: s.extend([doc, doc])
+
+
+@pytest.mark.parametrize("wrapped", ["class", "instance"])
+@pytest.mark.parametrize("name", _STORES)
+def test_a_block_writes_what_the_store_writes_without_it(name, wrapped):
+    cls, *kv_and_doc = _STORES[name]
+    for write_name, write in _writes(*kv_and_doc):
+        extra = {write_name} - {"set", "delete"}
+        if wrapped == "instance" and extra:
+            continue  # an instance can't have these tracked
+        direct, expected = _made(cls)
+        write(direct)
+        bulk, collection = _bulk(cls, wrapped, *extra)
+        with bulk:
+            write(bulk)
+            assert collection.sent == []
+        assert collection.sent == [[r for sent in expected.sent for r in sent]]
+
+
+@pytest.mark.parametrize("wrapped", ["class", "instance"])
+def test_update_is_recorded_as_the_writes_it_makes(wrapped):
+    cls = wrap_kvs(MongoCollectionPersister, **_CODEC)
+    direct, expected = _made(cls)
+    direct.update(a=1, b=2)
+    s, collection = _bulk(cls, wrapped)
+    with s:
+        s.update(a=1, b=2)
+        assert collection.sent == [] and len(s._tracks) == 2
+    assert collection.sent == [[r for sent in expected.sent for r in sent]]
+
+
+def test_persist_data_of_a_wrapped_instance_is_recorded():
+    s, collection = _bulk(MongoCollectionPersister, "instance")
+    with s:
+        s.persist_data({"_id": 1, "x": 1})
+        assert collection.sent == []
+    assert len(collection.sent) == 1
+
+
+class _OwnWrite(wrap_kvs(MongoCollectionPersister, **_CODEC)):
+    def __setitem__(self, k, v):
+        super().__setitem__(k + "!", v)
+
+
+@pytest.mark.parametrize("wrapped", ["class", "instance"])
+@pytest.mark.parametrize(
+    "cls",
+    [
+        _OwnWrite,
+        wrap_kvs(_OwnWrite, **_OUTER_CODEC),
+        wrap_kvs(MongoCollectionPersister, preset=lambda k, v: {"data": v}, **_CODEC),
+    ],
+)
+def test_a_wrapper_with_a_write_of_its_own_is_refused(cls, wrapped):
+    s, collection = _bulk(cls, wrapped)
+    with pytest.raises(TypeError, match="has its own __setitem__"):
+        with s:
+            del s["b"]
+            s["a"] = 1
+    assert collection.sent == [] and s._tracks == []
+    with s:
+        del s["b"]  # not its own
+    assert len(collection.sent) == 1
+
+
+@pytest.mark.parametrize("cls", [c for c, *_ in _STORES.values()][:2])
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda s: s.__setitem__({"_id": 1}, None),
+        lambda s: s.append(None),
+        lambda s: s.extend([{"x": 1}, None]),
+    ],
+)
+def test_a_value_that_is_no_document_is_refused_as_without_bulk_writes(cls, write):
+    direct, expected = _made(cls)
+    with pytest.raises(AssertionError):
+        write(direct)
+    s, collection = _bulk(cls, "class", "append", "extend")
+    with pytest.raises(AssertionError):
+        with s:
+            write(s)
+    assert collection.sent == expected.sent == []
+
+
+def test_a_mapping_put_around_the_bulk_writes_works_too():
+    cls = wrap_kvs(
+        with_bulk_writes(MongoCollectionPersister, tracked_methods=_WRITES), **_CODEC
+    )
+    s, collection = _made(cls)
+    s["a"] = 1
+    s.flush()
+    ((request,),) = collection.sent
+    assert request == ReplaceOne(
+        {"$and": [{"t": "a"}, {"_id": "key a"}]},
+        {"t": "a", "_id": "key a", "data": 1},
+        upsert=True,
+    )

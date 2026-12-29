@@ -1,14 +1,18 @@
 """Tracking functionality"""
 
 from functools import wraps, partial, cached_property
-from inspect import signature
-from collections.abc import Iterable, Callable
+from inspect import ismethod, signature
+from types import MethodType
+from collections.abc import Iterable, Callable, Mapping
 from i2.signatures import Sig
 
 import pymongo
 
 # from dol.base import cls_wrap
+from dol import Store
+from dol.base import DelegatedAttribute
 from dol.trans import double_up_as_factory
+from mongodol.base import MongoBaseStore, MongoCollectionPersister
 from mongodol.utils.werk_local import LocalProxy
 
 
@@ -106,6 +110,10 @@ class TrackableMixin:
     def clear_tracks(self):
         """Discard all pending tracked calls without executing them."""
         self._tracks.clear()
+
+
+#: Methods that write by calling the store's own ``__setitem__`` or ``__delitem__``.
+_METHODS_THAT_CALL_WRITES = frozenset({"update", "setdefault", "pop", "persist_data"})
 
 
 @double_up_as_factory
@@ -231,7 +239,7 @@ def track_method_calls(
 
         @add_tracked_methods(tracked_methods, calls_tracker)
         class TrackedObj(tracking_mixin, obj):
-            pass
+            _is_tracker = True
 
         return TrackedObj
 
@@ -239,6 +247,8 @@ def track_method_calls(
 
         @add_tracked_methods(tracked_methods, calls_tracker)
         class TrackedObj(tracking_mixin, LocalProxy):
+            _is_tracker = True
+
             def __init__(
                 self,
                 local,
@@ -248,6 +258,17 @@ def track_method_calls(
 
             def _get_current_object(self):
                 return self.__local
+
+            def __getattr__(self, name):
+                local = object.__getattribute__(self, "_TrackedObj__local")
+                attr = getattr(local, name)
+                if (
+                    name in _METHODS_THAT_CALL_WRITES
+                    and ismethod(attr)
+                    and attr.__self__ is local
+                ):  # for the writes that it calls to be tracked, as with a class
+                    return MethodType(attr.__func__, self)
+                return attr
 
             def __dir__(self):
                 return list(set(dir(self.__local)).union(dir(tracking_mixin)))
@@ -314,43 +335,85 @@ def _bulk_write_arguments(func_name: str, args: tuple, kwargs: dict) -> dict:
         raise TypeError(f"Can't send this {func_name} call in bulk: {error}") from error
 
 
+def _method_of_layer(layer, name: str):
+    """What the class of ``layer`` has under ``name``, below the tracking if there is some."""
+    classes = type(layer).__mro__
+    for i, cls in enumerate(classes):
+        if vars(cls).get("_is_tracker"):
+            classes = classes[i + 1 :]
+    return next((vars(cls)[name] for cls in classes if name in vars(cls)), None)
+
+
+def _write_on_persister(layer, name: str, arguments: dict) -> tuple:
+    """The mongo persister inside ``layer``, and the arguments that a call of its write
+    ``name`` with ``arguments`` reaches it with, once each wrapper has mapped them."""
+    while isinstance(layer, Store):
+        method = _method_of_layer(layer, name)
+        if method is None or isinstance(method, DelegatedAttribute):
+            pass  # goes to the store inside as it is
+        elif name in vars(Store) and method is vars(Store)[name]:
+            arguments = dict(arguments, k=layer._id_of_key(arguments["k"]))
+            if "v" in arguments:
+                arguments["v"] = layer._data_of_obj(arguments["v"])
+        elif method is vars(MongoBaseStore).get(name) and name == "append":
+            arguments = {"v": layer._data_of_obj(arguments["v"])}
+        elif method is vars(MongoBaseStore).get(name) and name == "extend":
+            arguments = {"values": [*map(layer._data_of_obj, arguments["values"])]}
+        else:
+            raise TypeError(
+                f"Can't send this {name} call in bulk: {type(layer).__name__} has its own "
+                f"{name}. Wrap the bulk writes instead: wrap(with_bulk_writes(store))."
+            )
+        layer = layer.store
+    if not isinstance(layer, MongoCollectionPersister):
+        raise TypeError(
+            f"Can't send {name} calls in bulk to a {type(layer).__name__}, "
+            "only to a MongoCollectionPersister."
+        )
+    return layer, arguments
+
+
+def _assert_is_doc(v):
+    assert isinstance(v, Mapping), (
+        f" v (value) must be a mapping (often a dictionary). Were:\n\tv={v}"
+    )
+    return v
+
+
 class MongoBulkWritesMixin(TrackableMixin):
     """Used to accumulate write operations and execute them in bulk, efficiently.
 
     ``flush`` returns pymongo's ``BulkWriteResult``, or ``None`` if nothing was recorded.
     It raises, and sends nothing, if a recorded call is not a write it can send in bulk.
+
+    The keys and values are mapped as the store does it without bulk writes. A wrapper with
+    a write of its own (a ``preset``, a subclass with its ``__setitem__``) can't be followed,
+    and its calls are refused: put the bulk writes inside of it.
     """
 
     def _execute_tracks(self):
-        def get_op_request(func, *args, **kwargs):
+        store = self._get_current_object() if isinstance(self, LocalProxy) else self
+
+        def get_op_requests(func, *args, **kwargs):
             func_name = func.__name__
             arguments = _bulk_write_arguments(func_name, args, kwargs)
-            k, v = arguments.get("k"), arguments.get("v")
+            persister, arguments = _write_on_persister(store, func_name, arguments)
             if func_name == "__setitem__":
-                return pymongo.ReplaceOne(
-                    filter=self._write_filter_for_key(k),
-                    replacement=self._build_doc(k, v),
-                    upsert=True,
-                )
+                return persister._setitem_requests(**arguments)
             elif func_name == "__delitem__":
+                k = arguments["k"]
                 if not k:  # as MongoCollectionPersister.__delitem__
                     raise KeyError(f"You can't remove that key: {k}")
-                return pymongo.DeleteOne(filter=self._write_filter_for_key(k))
-            elif func_name == "append":
-                return pymongo.InsertOne(document=self._build_doc(v))
-            elif func_name == "extend":
-                return [
-                    pymongo.InsertOne(document=self._build_doc(value))
-                    for value in arguments["values"]
-                ]
+                return [pymongo.DeleteOne(filter=persister._write_filter_for_key(k))]
+            docs = [arguments["v"]] if func_name == "append" else arguments["values"]
+            return [
+                pymongo.InsertOne(document=persister._build_doc(_assert_is_doc(doc)))
+                for doc in docs
+            ]
 
         op_requests = []
         for func, args, kwargs in self._tracks:
-            request = get_op_request(func, *args, **kwargs)
-            if isinstance(request, Iterable):
-                op_requests.extend(request)
-            else:
-                op_requests.append(request)
+            op_requests.extend(get_op_requests(func, *args, **kwargs))
         if not op_requests:
             return None  # pymongo refuses an empty list of requests
         return self.mgc.bulk_write(requests=op_requests)

@@ -377,6 +377,10 @@ def projection_returns_field(projection: ProjectionDict | None, field: str) -> b
     )
 
 
+def _has_filter(store):
+    return any(getattr(store, name, None) for name in ("filter", "_on_write_filter"))
+
+
 def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
     """Get a pymongo.collection.Collection object for a mongo collection, flexibly.
 
@@ -384,7 +388,7 @@ def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
 
         get_mongo_collection_pymongo_obj()  # gives you a default mongo collection (mongodol/mongodol_test)
         get_mongo_collection_pymongo_obj('database_name/collection_name')  # does the obvious (with default host)
-        get_mongo_collection_pymongo_obj(... an object that has an _mgc attribute...)  # return the _mgc attribute
+        get_mongo_collection_pymongo_obj(... a store...)  # the collection it uses: its mgc (or _mgc) attribute
         get_mongo_collection_pymongo_obj(obj)  # else, asserts pymongo.collection.Collection and returns it
 
     >>> from mongodol.util import get_mongo_collection_pymongo_obj
@@ -392,14 +396,16 @@ def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
     >>> c.name, c.database.name
     ('mongodol_test', 'mongodol')
 
-    An object with an ``_mgc`` attribute (such as a mongodol store) has that
-    attribute returned directly:
+    An object with an ``mgc`` attribute (such as a mongodol store), or else an ``_mgc``
+    one, has that attribute returned directly:
 
     >>> from mongodol.tests import util
     >>> mgc = util.populated_pymongo_collection([])
-    >>> store = type('Store', (), {'_mgc': mgc})()
+    >>> store = type('Store', (), {'mgc': mgc})()
     >>> get_mongo_collection_pymongo_obj(store) is mgc
     True
+
+    A store with a filter is refused: its collection holds more than the store does.
 
     """
     if obj is None:
@@ -414,8 +420,15 @@ def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
         # Note: Was (not working now) PyMongoCollection()[database_name][collection_name]
         db = Database(client_factory(), name=database_name)
         return PyMongoCollection(database=db, name=collection_name)
-    elif hasattr(obj, "_mgc") and isinstance(obj._mgc, PyMongoCollection):
-        obj = obj._mgc
+    elif not isinstance(obj, (PyMongoCollection, Database)):  # those have any attribute
+        for name in ("mgc", "_mgc"):
+            if isinstance(getattr(obj, name, None), PyMongoCollection):
+                if name == "mgc" and _has_filter(obj):
+                    raise TypeError(
+                        "This store has a filter, which its collection does not have. "
+                        "Give the collection (store.mgc) and the filter instead."
+                    )
+                return getattr(obj, name)
     if not isinstance(obj, PyMongoCollection):
         raise TypeError(f"Unknown pymongo collection specification: {obj}")
     return obj
