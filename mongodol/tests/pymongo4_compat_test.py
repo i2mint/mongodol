@@ -6,6 +6,7 @@ recording stand-in for the collection, so they run in CI and without Mongo alike
 
 import uuid
 
+import dol
 import pytest
 
 from bson.binary import Binary, UuidRepresentation
@@ -80,19 +81,29 @@ def test_a_store_may_be_given_in_place_of_a_collection():
         MongoCollectionReader(mgc),
         MongoCollectionUniqueDocPersister(mgc),
         type("Store", (), {"_mgc": mgc})(),
-        type("Store", (), {"_mgc": _unconnected()["other"], "mgc": mgc})(),
     ):
         assert get_mongo_collection_pymongo_obj(given) is mgc
         assert MongoCollectionPersister(given).mgc is mgc
 
 
-@pytest.mark.parametrize("scope", ["filter", "on_write_filter"])
+_WHOLE = MongoCollectionPersister(_unconnected())
+
+
 @pytest.mark.parametrize(
-    "cls", [MongoCollectionPersister, MongoCollectionUniqueDocPersister]
+    "store",
+    [
+        MongoCollectionPersister(_unconnected(), filter={"t": "a"}),
+        MongoCollectionUniqueDocPersister(_unconnected(), on_write_filter={"t": "a"}),
+        MongoCollectionReader(_unconnected(), limit=1),
+        MongoCollectionReader(_unconnected(), skip=1),
+        dol.filt_iter(MongoCollectionReader, filt=bool)(_unconnected()),
+        dol.filt_iter(_WHOLE, filt=bool),
+        dol.wrap_kvs(_WHOLE, key_encoder=lambda k: {"_id": f"a/{k}"}),
+        type("Store", (), {"mgc": _WHOLE.mgc})(),
+    ],
 )
-def test_a_store_with_a_filter_is_not_taken_for_its_whole_collection(cls, scope):
-    store = cls(_unconnected(), **{scope: {"t": "a"}})
-    with pytest.raises(TypeError, match="has a filter"):
+def test_a_store_that_may_be_a_part_is_not_taken_for_its_whole_collection(store):
+    with pytest.raises(TypeError, match="only a part of its collection"):
         MongoCollectionPersister(store)
 
 

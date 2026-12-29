@@ -1,7 +1,7 @@
 """Tracking functionality"""
 
 from functools import wraps, partial, cached_property
-from inspect import ismethod, signature
+from inspect import signature
 from types import MethodType
 from collections.abc import Iterable, Callable, Mapping
 from i2.signatures import Sig
@@ -13,6 +13,7 @@ from dol import Store
 from dol.base import DelegatedAttribute
 from dol.trans import double_up_as_factory
 from mongodol.base import MongoBaseStore, MongoCollectionPersister
+from mongodol.stores import MongoCollectionPersisterWithResultMapping
 from mongodol.utils.werk_local import LocalProxy
 
 
@@ -264,8 +265,9 @@ def track_method_calls(
                 attr = getattr(local, name)
                 if (
                     name in _METHODS_THAT_CALL_WRITES
-                    and ismethod(attr)
-                    and attr.__self__ is local
+                    and issubclass(tracking_mixin, MongoBulkWritesMixin)
+                    and getattr(attr, "__self__", None) is local
+                    and _has_only_known_writes(local)
                 ):  # for the writes that it calls to be tracked, as with a class
                     return MethodType(attr.__func__, self)
                 return attr
@@ -336,12 +338,52 @@ def _bulk_write_arguments(func_name: str, args: tuple, kwargs: dict) -> dict:
 
 
 def _method_of_layer(layer, name: str):
-    """What the class of ``layer`` has under ``name``, below the tracking if there is some."""
+    """What ``layer`` or its class has under ``name``, below the tracking if there is some."""
+    if name in vars(layer):  # as dol.disable_delitem(store) sets one
+        return vars(layer)[name]
     classes = type(layer).__mro__
     for i, cls in enumerate(classes):
         if vars(cls).get("_is_tracker"):
             classes = classes[i + 1 :]
     return next((vars(cls)[name] for cls in classes if name in vars(cls)), None)
+
+
+_WRITE_NAMES = ("__setitem__", "__delitem__")
+
+#: The writes that ``MongoBulkWritesMixin`` sends the same requests for.
+_KNOWN_WRITES = frozenset(
+    vars(cls)[name]
+    for cls in (
+        Store,
+        MongoCollectionPersister,
+        MongoCollectionPersisterWithResultMapping,
+    )
+    for name in _WRITE_NAMES
+)
+
+
+def _comes_with_its_requests(setitem, persister) -> bool:
+    """Whether the class that defines ``setitem`` defines its ``_setitem_requests`` too."""
+    return not isinstance(persister, Store) and any(  # a Store passes on what is inside
+        vars(cls).get("__setitem__") is setitem and "_setitem_requests" in vars(cls)
+        for cls in type(persister).__mro__
+    )
+
+
+def _has_only_known_writes(store) -> bool:
+    """Whether no layer of ``store``, down to the persister, writes in a way of its own."""
+    while True:
+        for name in _WRITE_NAMES:
+            method = _method_of_layer(store, name)
+            if not (
+                method in _KNOWN_WRITES
+                or isinstance(method, DelegatedAttribute)
+                or _comes_with_its_requests(method, store)
+            ):
+                return False
+        if not isinstance(store, Store):
+            return True
+        store = store.store
 
 
 def _write_on_persister(layer, name: str, arguments: dict) -> tuple:
@@ -401,8 +443,11 @@ class MongoBulkWritesMixin(TrackableMixin):
             if func_name == "__setitem__":
                 return persister._setitem_requests(**arguments)
             elif func_name == "__delitem__":
-                k = arguments["k"]
-                if not k:  # as MongoCollectionPersister.__delitem__
+                k = arguments["k"]  # checked as by MongoCollectionPersister.__delitem__
+                assert isinstance(k, Mapping), (
+                    f"k (key) must be a mapping (most often a dictionary). Were:\n\tk={k}"
+                )
+                if not k:
                     raise KeyError(f"You can't remove that key: {k}")
                 return [pymongo.DeleteOne(filter=persister._write_filter_for_key(k))]
             docs = [arguments["v"]] if func_name == "append" else arguments["values"]

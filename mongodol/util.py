@@ -5,6 +5,7 @@ from operator import or_
 from typing import Union
 from collections.abc import Iterable, Mapping
 
+from dol import Store
 from pymongo.collection import Collection as PyMongoCollection
 from pymongo.database import Database
 from pymongo import MongoClient
@@ -377,8 +378,24 @@ def projection_returns_field(projection: ProjectionDict | None, field: str) -> b
     )
 
 
-def _has_filter(store):
-    return any(getattr(store, name, None) for name in ("filter", "_on_write_filter"))
+def _is_store_of_whole_collection(obj) -> bool:
+    """Whether ``obj`` is a mongodol store that has the keys of its collection, all of them:
+    no filter, limit or skip, and no wrapper that may hide or rename some."""
+    from mongodol.base import MongoCollectionCollection
+
+    def is_same(cls, *names):
+        return all(getattr(type(obj), x, None) is getattr(cls, x) for x in names)
+
+    while isinstance(obj, Store) and is_same(
+        Store, "__iter__", "_id_of_key", "_key_of_id"
+    ):  # a wrapper that maps the values at most
+        obj = obj.store
+    return (
+        isinstance(obj, MongoCollectionCollection)
+        and is_same(MongoCollectionCollection, "__iter__")
+        and not any(getattr(obj, x, None) for x in ("filter", "_on_write_filter"))
+        and not {"skip", "limit"} & set(obj._mgc_find_kwargs)
+    )
 
 
 def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
@@ -388,7 +405,8 @@ def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
 
         get_mongo_collection_pymongo_obj()  # gives you a default mongo collection (mongodol/mongodol_test)
         get_mongo_collection_pymongo_obj('database_name/collection_name')  # does the obvious (with default host)
-        get_mongo_collection_pymongo_obj(... a store...)  # the collection it uses: its mgc (or _mgc) attribute
+        get_mongo_collection_pymongo_obj(... an object that has an _mgc attribute...)  # return the _mgc attribute
+        get_mongo_collection_pymongo_obj(... a reader or persister without filter...)  # the collection it uses
         get_mongo_collection_pymongo_obj(obj)  # else, asserts pymongo.collection.Collection and returns it
 
     >>> from mongodol.util import get_mongo_collection_pymongo_obj
@@ -396,16 +414,15 @@ def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
     >>> c.name, c.database.name
     ('mongodol_test', 'mongodol')
 
-    An object with an ``mgc`` attribute (such as a mongodol store), or else an ``_mgc``
-    one, has that attribute returned directly:
+    An object with an ``_mgc`` attribute has that attribute returned directly, and a
+    reader or persister that has all of its collection has its collection returned:
 
-    >>> from mongodol.tests import util
-    >>> mgc = util.populated_pymongo_collection([])
-    >>> store = type('Store', (), {'mgc': mgc})()
-    >>> get_mongo_collection_pymongo_obj(store) is mgc
+    >>> from mongodol.base import MongoCollectionReader
+    >>> get_mongo_collection_pymongo_obj(MongoCollectionReader(c)) is c
     True
 
-    A store with a filter is refused: its collection holds more than the store does.
+    Any other store (with a filter, a limit, a wrapper...) is refused: its collection holds
+    more than the store does, or other keys.
 
     """
     if obj is None:
@@ -420,15 +437,17 @@ def get_mongo_collection_pymongo_obj(obj=None, client_factory=mk_dflt_client):
         # Note: Was (not working now) PyMongoCollection()[database_name][collection_name]
         db = Database(client_factory(), name=database_name)
         return PyMongoCollection(database=db, name=collection_name)
-    elif not isinstance(obj, (PyMongoCollection, Database)):  # those have any attribute
-        for name in ("mgc", "_mgc"):
-            if isinstance(getattr(obj, name, None), PyMongoCollection):
-                if name == "mgc" and _has_filter(obj):
-                    raise TypeError(
-                        "This store has a filter, which its collection does not have. "
-                        "Give the collection (store.mgc) and the filter instead."
-                    )
-                return getattr(obj, name)
+    elif hasattr(obj, "_mgc") and isinstance(obj._mgc, PyMongoCollection):
+        obj = obj._mgc
+    elif _is_store_of_whole_collection(obj):
+        obj = obj.mgc
+    elif not isinstance(obj, (PyMongoCollection, Database)) and isinstance(
+        getattr(obj, "mgc", None), PyMongoCollection
+    ):
+        raise TypeError(
+            "This store may show only a part of its collection (it has a filter, a limit, a "
+            "skip or a wrapper). Give its collection instead (store.mgc), and the filter."
+        )
     if not isinstance(obj, PyMongoCollection):
         raise TypeError(f"Unknown pymongo collection specification: {obj}")
     return obj
