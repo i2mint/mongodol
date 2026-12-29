@@ -12,7 +12,7 @@ import bson
 from bson.codec_options import CodecOptions
 from bson.binary import UuidRepresentation
 from bson.regex import Regex as BsonRegex
-from pymongo import MongoClient
+from pymongo import MongoClient, ReplaceOne
 
 from dol import KvReader, Collection as DolCollection
 
@@ -292,6 +292,8 @@ class MongoCollectionReader(MongoCollectionCollection, KvReader):
         getitem_projection: ProjectionSpec = None,
         **mgc_find_kwargs,
     ):
+        if isinstance(iter_projection, str):
+            iter_projection = (iter_projection,)  # a str is one field, not chars
         if iter_projection is not None and not isinstance(iter_projection, dict):
             iter_projection = {k: True for k in iter_projection}
         if iter_projection == {}:  # pymongo 4 reads {} as "whole documents"
@@ -818,6 +820,22 @@ class MongoCollectionPersister(MongoCollectionReader):
     def persist_data(self, data):
         """Write ``data`` (a doc with an ``_id``) under the key ``{ID: data[ID]}``."""
         return self.__setitem__({ID: data[ID]}, data)
+
+    def _setitem_requests(self, k, v) -> list:
+        """What ``self[k] = v`` asks of the collection, as requests for a bulk write.
+
+        To be overridden along with ``__setitem__``, by a store that writes otherwise.
+        """
+        assert isinstance(k, Mapping) and isinstance(v, Mapping), (
+            f"k (key) and v (value) must both be mappings (often dictionaries). Were:\n\tk={k}\n\tv={v}"
+        )
+        return [
+            ReplaceOne(
+                filter=self._write_filter_for_key(k),
+                replacement=self._build_doc(k, v),
+                upsert=True,
+            )
+        ]
 
 
 # class MongoAppendablePersister(MongoCollectionPersister):

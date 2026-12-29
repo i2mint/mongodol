@@ -6,14 +6,24 @@ recording stand-in for the collection, so they run in CI and without Mongo alike
 
 import uuid
 
+import dol
 import pytest
 
 from bson.binary import Binary, UuidRepresentation
 from pymongo import MongoClient
 
-from mongodol.base import MongoCollectionPersister, MongoCollectionReader, _same_bson_value
+from mongodol.base import (
+    MongoCollectionPersister,
+    MongoCollectionReader,
+    _same_bson_value,
+)
 from mongodol.constants import ID
-from mongodol.util import mk_client, normalize_projection
+from mongodol.stores import MongoCollectionUniqueDocPersister
+from mongodol.util import (
+    get_mongo_collection_pymongo_obj,
+    mk_client,
+    normalize_projection,
+)
 
 
 class _RecordingCollection:
@@ -46,6 +56,74 @@ def test_an_empty_projection_means_the_id_only_as_it_did_on_pymongo_3():
     assert normalize_projection([]) == {ID: True}
     reader = _reader(iter_projection=())
     assert reader._iter_projection == {ID: True}
+
+
+def test_a_string_given_as_projection_is_one_field():
+    for cls in (MongoCollectionReader, MongoCollectionPersister):
+        store = cls(_unconnected(), iter_projection="name", getitem_projection="name")
+        assert store._iter_projection == store._getitem_projection == {"name": True}
+        assert (
+            store._iter_projection
+            == cls(_unconnected(), iter_projection=("name",))._iter_projection
+        )
+
+
+def _unconnected():
+    return MongoClient("mongodb://localhost:1", connect=False)["db"]["c"]
+
+
+def test_a_store_may_be_given_in_place_of_a_collection():
+    mgc = _unconnected()
+    store = MongoCollectionPersister(mgc)
+    for given in (
+        mgc,
+        store,
+        MongoCollectionReader(mgc),
+        MongoCollectionUniqueDocPersister(mgc),
+        type("Store", (), {"_mgc": mgc})(),
+    ):
+        assert get_mongo_collection_pymongo_obj(given) is mgc
+        assert MongoCollectionPersister(given).mgc is mgc
+
+
+_WHOLE = MongoCollectionPersister(_unconnected())
+
+
+def _with_instance_attribute(name):
+    store = dol.Store(MongoCollectionPersister(_unconnected()))
+    setattr(store, name, lambda k: {"_id": f"a/{k}"})
+    return store
+
+
+@pytest.mark.parametrize(
+    "store",
+    [
+        MongoCollectionPersister(_unconnected(), filter={"t": "a"}),
+        MongoCollectionUniqueDocPersister(_unconnected(), on_write_filter={"t": "a"}),
+        MongoCollectionReader(_unconnected(), limit=1),
+        MongoCollectionReader(_unconnected(), skip=1),
+        type("Some", (MongoCollectionReader,), {"__iter__": lambda self: iter(())})(
+            _unconnected()
+        ),
+        MongoCollectionReader(_unconnected(), min=[("_id", 3)], hint=[("_id", 1)]),
+        _with_instance_attribute("_id_of_key"),
+        _with_instance_attribute("_key_of_id"),
+        dol.filt_iter(MongoCollectionReader, filt=bool)(_unconnected()),
+        dol.filt_iter(_WHOLE, filt=bool),
+        dol.wrap_kvs(_WHOLE, key_encoder=lambda k: {"_id": f"a/{k}"}),
+        type("Store", (), {"mgc": _WHOLE.mgc})(),
+    ],
+)
+def test_a_store_that_may_be_a_part_is_not_taken_for_its_whole_collection(store):
+    with pytest.raises(TypeError, match="only a part of its collection"):
+        MongoCollectionPersister(store)
+
+
+def test_what_is_no_collection_and_no_store_is_refused():
+    client = MongoClient("mongodb://localhost:1", connect=False)
+    for given in (client, client["db"], object(), {"mgc": 1}, 3):
+        with pytest.raises(TypeError, match="Unknown pymongo collection"):
+            get_mongo_collection_pymongo_obj(given)
 
 
 def test_a_uuid_in_a_scope_can_be_compared():

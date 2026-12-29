@@ -4,6 +4,7 @@ from functools import lru_cache, wraps, partial
 from collections.abc import Collection, Mapping
 
 from i2 import Sig
+from pymongo import DeleteMany, InsertOne
 
 from dol import Store, wrap_kvs
 from dol.util import lazyprop
@@ -195,7 +196,7 @@ class MongoCollectionMultipleDocsPersister(MongoCollectionPersisterWithResultMap
 
     """
 
-    def __setitem__(self, k, v):
+    def _filter_and_new_docs(self, k, v):
         assert isinstance(k, Mapping), (
             f"k (key) must be a mapping (typically a dictionary). Was:\n\tk={k}"
         )
@@ -208,10 +209,18 @@ class MongoCollectionMultipleDocsPersister(MongoCollectionPersisterWithResultMap
         # doc would be "iterated" into its field names.
         docs = [v] if isinstance(v, Mapping) else list(v)
         # Validate everything before deleting anything, so a refused write loses no data.
-        delete_filter = self._write_filter_for_key(k)
-        new_docs = [self._build_doc(k, doc) for doc in docs]
+        return self._write_filter_for_key(k), [self._build_doc(k, doc) for doc in docs]
+
+    def __setitem__(self, k, v):
+        delete_filter, new_docs = self._filter_and_new_docs(k, v)
         self.mgc.delete_many(delete_filter)
         return self.mgc.insert_many(new_docs)
+
+    def _setitem_requests(self, k, v):
+        delete_filter, new_docs = self._filter_and_new_docs(k, v)
+        if not (inserts := [*map(InsertOne, new_docs)]):  # as insert_many does
+            raise TypeError(f"No documents to write under this key: {k}")
+        return [DeleteMany(delete_filter), *inserts]
 
 
 class MongoStore(Store):
