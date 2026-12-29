@@ -1,5 +1,6 @@
 """Tracking functionality"""
 
+from copy import copy
 from functools import wraps, partial, cached_property
 from inspect import signature
 from collections.abc import Iterable, Callable, Mapping
@@ -36,10 +37,15 @@ def track_calls_of_method(method: Callable, execute_call=True, tracks_factory=li
 def track_calls_without_executing(method: Callable):
     """Wrap ``method`` so every call is appended to ``self._tracks``, but never actually run.
 
-    A list is recorded as it is at the call: the caller may refill it for the next one."""
+    A dict or a list, whether a key or a value, is recorded as it is at the call, for the
+    caller may refill it for the next one. What it contains is not copied, nor is any other
+    kind of container."""
 
     def as_given(argument):
-        return [*argument] if type(argument) is list else argument
+        if not isinstance(argument, (dict, list)):
+            return argument
+        copied = argument.copy()  # its own way, as bson.SON has one
+        return copied if type(copied) is type(argument) else copy(argument)
 
     @wraps(method)
     def tracked_method(self, *args, **kwargs):
@@ -278,7 +284,10 @@ def add_tracked_methods(
 
     def _add_tracked_methods(cls):
         assert hasattr(cls, "_tracks")
-        tracked = {}
+        before = vars(cls).get(
+            "_tracked_here"
+        )  # dol gives a wrapper one that is no dict
+        tracked = {**before} if isinstance(before, dict) else {}
         for method_name in tracked_methods:
             method_to_track = getattr(cls, method_name)
             setattr(cls, method_name, calls_tracker(method_to_track))
@@ -331,7 +340,7 @@ def _is_tracked(cls, name: str) -> bool:
     """Whether what ``cls`` itself has under ``name`` is there to record the calls."""
     tracked = vars(cls).get("_tracked_here")
     return (
-        isinstance(tracked, dict)  # dol gives a wrapper an attribute of this name too
+        isinstance(tracked, dict)
         and name in tracked
         and tracked[name] is vars(cls).get(name)  # not replaced since
     )
@@ -420,7 +429,8 @@ class MongoBulkWritesMixin(TrackableMixin):
     ``update``, ``pop`` and the like are recorded as the writes that they make on a wrapped
     class. On a wrapped instance they are methods of the store inside, and not recorded here.
 
-    Documents are recorded as given, not copied: change them only once they are sent.
+    Keys, documents and lists of documents are recorded as they are at the call, but not
+    what is inside of them: change that only once it is sent.
     """
 
     def _execute_tracks(self):

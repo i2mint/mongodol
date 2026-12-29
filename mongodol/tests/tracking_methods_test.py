@@ -1,11 +1,13 @@
 """Tracked calls keep the method's ``__name__`` whether a class or an instance is wrapped,
 and are executed at the end of a ``with`` block, unless it raises. No server needed."""
 
-from collections import UserDict
+from collections import OrderedDict, UserDict
+from copy import deepcopy
 from unittest import mock
 
 import pytest
 import dol
+from bson import SON
 from pymongo import DeleteMany, DeleteOne, InsertOne, MongoClient, ReplaceOne
 from pymongo.errors import InvalidOperation
 from pymongo.results import BulkWriteResult
@@ -617,16 +619,50 @@ def test_a_block_that_has_no_documents_for_a_key_sends_nothing(docs):
     assert collection.sent == []
 
 
-def test_a_list_that_is_used_again_is_sent_as_it_was():
-    s, collection = _many()
-    batch = []
+class _Doc(dict):
+    """A kind of document"""
+
+
+@pytest.mark.parametrize("kind", [dict, OrderedDict, SON, _Doc])
+@pytest.mark.parametrize("wrapped", ["class", "instance"])
+@pytest.mark.parametrize("by_name", [False, True])
+@pytest.mark.parametrize(
+    "cls", [MongoCollectionMultipleDocsPersister, MongoCollectionUniqueDocPersister]
+)
+def test_what_is_used_again_is_sent_as_it_was(cls, by_name, wrapped, kind):
+    def write(s, given=lambda x: x):
+        k, doc, batch = kind(), kind(), []
+        for n in (1, 2):
+            k["_id"] = doc["x"] = n
+            batch[:] = [kind(x=n), kind(x=n + 1)]
+            many = cls is MongoCollectionMultipleDocsPersister
+            for v in (doc, batch) if many else (doc,):
+                arguments = dict(k=given(k), v=given(v))
+                if by_name:
+                    s.__setitem__(**arguments)
+                else:
+                    s.__setitem__(*arguments.values())
+            del s[given(k)]
+        for used in (k, doc, batch):
+            used.clear()
+
+    direct, expected = _made(cls)
+    write(direct, given=deepcopy)  # the stand-in collection keeps what it is given
+    s, collection = _bulk(cls, wrapped)
     with s:
-        for g in (1, 2):
-            batch[:] = [{"x": g}]
-            s[{"g": g}] = batch
-        batch.clear()
-    ((_, first, _, second),) = collection.sent
-    assert (first._doc["x"], second._doc["x"]) == (1, 2)
+        write(s)
+        assert collection.sent == []
+    assert collection.sent == [[r for sent in expected.sent for r in sent]]
+
+
+def test_what_is_recorded_keeps_its_type():
+    s, _ = _many()
+    k, v = _Doc(g=1), _Doc(x=1)
+    v.attribute = "kept"
+    s[k] = v
+    ((_, (recorded_k, recorded_v), _),) = s._tracks
+    assert (recorded_k, recorded_v) == (k, v) and recorded_k is not k
+    assert type(recorded_v) is _Doc and recorded_v.attribute == "kept"
 
 
 def test_a_flush_again_without_its_documents_sends_nothing():
@@ -650,14 +686,33 @@ def test_a_write_that_replaces_a_tracked_one_is_not_skipped(wrapped):
     assert collection.sent == []
 
 
-def test_a_class_with_tracked_methods_added_writes_in_bulk():
-    @add_tracked_methods(_WRITES, track_calls_without_executing)
+@pytest.mark.parametrize("times", [1, 2])
+def test_a_class_with_tracked_methods_added_writes_in_bulk(times):
+    first, second = (_WRITES, []) if times == 1 else (["__setitem__"], ["__delitem__"])
+
+    @add_tracked_methods(second, track_calls_without_executing)
+    @add_tracked_methods(first, track_calls_without_executing)
     class Bulk(MongoBulkWritesMixin, wrap_kvs(MongoCollectionPersister, **_CODEC)):
         pass
 
     direct, expected = _made(wrap_kvs(MongoCollectionPersister, **_CODEC))
     direct["a"] = 1
     s, collection = _made(Bulk)
+    with s:
+        s["a"] = 1
+        assert collection.sent == []
+    assert collection.sent == expected.sent
+
+
+def test_tracked_methods_can_be_added_to_a_wrapper_of_a_tracked_class():
+    inside = _tracked(wrap_kvs(MongoCollectionPersister, **_CODEC))
+    cls = add_tracked_methods(_WRITES, track_calls_without_executing)(
+        type("Bulk", (MongoBulkWritesMixin, wrap_kvs(inside)), {})
+    )
+    add_tracked_methods(["append"], track_calls_without_executing)(wrap_kvs(inside))
+    direct, expected = _made(wrap_kvs(inside))
+    direct["a"] = 1
+    s, collection = _made(cls)
     with s:
         s["a"] = 1
         assert collection.sent == []
