@@ -1,10 +1,8 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-29T18:50:36.677613Z
-commit_sha,00a89220e2c3a300f417ea356dfa1f6d93aa1d62
-commit_message,"Bulk writes map keys and values as the store does, and stores take a plain field name or another store
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+timestamp,2026-12-29T18:50:54.922578Z
+commit_sha,ff8137ca7598fc284de8d74832dc612b74e71157
+commit_message,Merge 00a89220e2c3a300f417ea356dfa1f6d93aa1d62 into 5850d6fbbe6d95dd44b8e24d8dea4f2b03e91778
 python_version,3.10
 metrics.umpyre_stats.num_functions,188
 metrics.umpyre_stats.num_classes,35
@@ -20,9 +18,9 @@ metrics.umpyre_stats.mean_lines_per_function,11.72872340425532
 metrics.umpyre_stats.files_analyzed,14
 metrics.umpyre_stats.pypi_version,0.1.21
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-12-24T07:02:35Z
+metrics.workflow_status.last_success_timestamp,2026-12-29T18:50:44Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/51531974762
+metrics.workflow_status.run_url,https://github.com/i2mint/mongodol/actions/runs/52589651540
 metrics.workflow_status.total_runs_analyzed,10
 metrics.wily.cyclomatic_avg,2.610215053763441
 metrics.wily.maintainability_index,70.70624176599414
@@ -33,4 +31,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.140216588973999
+collection_duration_seconds,0.9647986888885498

@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 0.9647986888885498,
+  "commit_message": "Merge 00a89220e2c3a300f417ea356dfa1f6d93aa1d62 into 5850d6fbbe6d95dd44b8e24d8dea4f2b03e91778",
+  "commit_sha": "ff8137ca7598fc284de8d74832dc612b74e71157",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 201,
+      "comment_lines_ratio": 0.05466412836551537,
+      "docs_lines": 1130,
+      "empty_lines": 702,
+      "empty_lines_ratio": 0.1909165080228447,
+      "files_analyzed": 14,
+      "function_lines": 2205,
+      "function_lines_ratio": 0.5996736469948327,
+      "mean_lines_per_function": 11.72872340425532,
+      "num_classes": 35,
+      "num_functions": 188,
+      "pypi_version": "0.1.21",
+      "total_lines": 3677
+    },
+    "wily": {
+      "cyclomatic_avg": 2.610215053763441,
+      "files_analyzed": 33,
+      "maintainability_index": 70.70624176599414,
+      "total_loc": 7177
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-29T18:50:44Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/52589651540",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-29T18:50:54.922578Z",
+  "workflow_status": {}
+}

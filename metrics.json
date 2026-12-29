@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.140216588973999,
-  "commit_message": "Bulk writes map keys and values as the store does, and stores take a plain field name or another store\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
-  "commit_sha": "00a89220e2c3a300f417ea356dfa1f6d93aa1d62",
+  "collection_duration_seconds": 0.9647986888885498,
+  "commit_message": "Merge 00a89220e2c3a300f417ea356dfa1f6d93aa1d62 into 5850d6fbbe6d95dd44b8e24d8dea4f2b03e91778",
+  "commit_sha": "ff8137ca7598fc284de8d74832dc612b74e71157",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -33,14 +33,14 @@
     },
     "workflow_status": {
       "last_run_status": "success",
-      "last_success_timestamp": "2026-12-24T07:02:35Z",
+      "last_success_timestamp": "2026-12-29T18:50:44Z",
       "recent_failure_count": 0,
-      "run_url": "https://github.com/i2mint/mongodol/actions/runs/51531974762",
+      "run_url": "https://github.com/i2mint/mongodol/actions/runs/52589651540",
       "total_runs_analyzed": 10
     }
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-29T18:50:36.677613Z",
+  "timestamp": "2026-12-29T18:50:54.922578Z",
   "workflow_status": {}
 }
