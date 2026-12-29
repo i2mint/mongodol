@@ -1,4 +1,4 @@
-> built 2026-12-24 07:01 UTC from fcb0b14 (master) · mongodol 0.1.20. Details: build_info.json
+> built 2026-12-29 20:26 UTC from 404ae43 (master) · mongodol 0.1.21. Details: build_info.json
 
 # index.html.md
 
@@ -1328,6 +1328,16 @@ Used to accumulate write operations and execute them in bulk, efficiently.
 `flush` returns pymongo’s `BulkWriteResult`, or `None` if nothing was recorded.
 It raises, and sends nothing, if a recorded call is not a write it can send in bulk.
 
+The keys and values are mapped as the store does it without bulk writes. A wrapper with
+a write of its own (a `preset`, a subclass with its `__setitem__`) can’t be followed,
+and its calls are refused: put the bulk writes inside of it.
+
+`update`, `pop` and the like are recorded as the writes that they make on a wrapped
+class. On a wrapped instance they are methods of the store inside, and not recorded here.
+
+Keys, documents and lists of documents are recorded as they are at the call, but not
+what is inside of them: change that only once it is sent.
+
 #### commit()
 
 Execute all pending tracked calls, clear the tracks, and return the call results.
@@ -1390,6 +1400,10 @@ Wrap `method` so every call is appended to `self._tracks`, and (if `execute_call
 ### mongodol.tracking_methods.track_calls_without_executing(method)
 
 Wrap `method` so every call is appended to `self._tracks`, but never actually run.
+
+A dict or a list, whether a key or a value, is recorded as it is at the call, for the
+caller may refill it for the next one. What it contains is not copied, nor is any other
+kind of container.
 
 ### mongodol.tracking_methods.track_method_calls(obj=None, \*, tracked_methods=frozenset({}), tracking_mixin=<class 'mongodol.tracking_methods.TrackableMixin'>, calls_tracker=<function track_calls_of_method>)
 
@@ -1986,6 +2000,7 @@ Get a pymongo.collection.Collection object for a mongo collection, flexibly.
 get_mongo_collection_pymongo_obj()  # gives you a default mongo collection (mongodol/mongodol_test)
 get_mongo_collection_pymongo_obj('database_name/collection_name')  # does the obvious (with default host)
 get_mongo_collection_pymongo_obj(... an object that has an _mgc attribute...)  # return the _mgc attribute
+get_mongo_collection_pymongo_obj(... a reader or persister without filter...)  # the collection it uses
 get_mongo_collection_pymongo_obj(obj)  # else, asserts pymongo.collection.Collection and returns it
 ```
 
@@ -1996,16 +2011,17 @@ get_mongo_collection_pymongo_obj(obj)  # else, asserts pymongo.collection.Collec
 ('mongodol_test', 'mongodol')
 ```
 
-An object with an `_mgc` attribute (such as a mongodol store) has that
-attribute returned directly:
+An object with an `_mgc` attribute has that attribute returned directly, and a
+reader or persister that has all of its collection has its collection returned:
 
 ```pycon
->>> from mongodol.tests import util
->>> mgc = util.populated_pymongo_collection([])
->>> store = type('Store', (), {'_mgc': mgc})()
->>> get_mongo_collection_pymongo_obj(store) is mgc
+>>> from mongodol.base import MongoCollectionReader
+>>> get_mongo_collection_pymongo_obj(MongoCollectionReader(c)) is c
 True
 ```
+
+Any other store (with a filter, a limit, a wrapper…) is refused: its collection holds
+more than the store does, or other keys.
 
 ### mongodol.util.has_unique_index(collection, key_fields)
 
@@ -2516,18 +2532,16 @@ True
 
 # About this build
 
-This documentation was built on **2026-12-24 07:01 UTC** from commit fcb0b14 on branch master, for **mongodol 0.1.20** (from pyproject.toml).
+This documentation was built on **2026-12-29 20:26 UTC** from commit 404ae43 on branch master, for **mongodol 0.1.21** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.20) is behind the latest release on PyPI (0.1.21): `pip install mongodol` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a |
+| Commit              | 404ae437e130be41b5c667630ddf8ca893035106 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2538,15 +2552,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/mongodol                                                               |
-| Run          | 51531630565                                                                   |
+| Run          | 52606561382                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a (in the history of the built commit) |
+| Event commit | 404ae437e130be41b5c667630ddf8ca893035106 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.32  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2565,14 +2579,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.21, newer than the documented version (0.1.20).
+Latest release: 0.1.21, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/mongodol && cd mongodol
-git checkout fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a
-pip install "epythet==0.2.32"
+git checkout 404ae437e130be41b5c667630ddf8ca893035106
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

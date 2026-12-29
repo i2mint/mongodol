@@ -109,6 +109,7 @@ Get a pymongo.collection.Collection object for a mongo collection, flexibly.
 get_mongo_collection_pymongo_obj()  # gives you a default mongo collection (mongodol/mongodol_test)
 get_mongo_collection_pymongo_obj('database_name/collection_name')  # does the obvious (with default host)
 get_mongo_collection_pymongo_obj(... an object that has an _mgc attribute...)  # return the _mgc attribute
+get_mongo_collection_pymongo_obj(... a reader or persister without filter...)  # the collection it uses
 get_mongo_collection_pymongo_obj(obj)  # else, asserts pymongo.collection.Collection and returns it
 ```
 
@@ -119,16 +120,17 @@ get_mongo_collection_pymongo_obj(obj)  # else, asserts pymongo.collection.Collec
 ('mongodol_test', 'mongodol')
 ```
 
-An object with an `_mgc` attribute (such as a mongodol store) has that
-attribute returned directly:
+An object with an `_mgc` attribute has that attribute returned directly, and a
+reader or persister that has all of its collection has its collection returned:
 
 ```pycon
->>> from mongodol.tests import util
->>> mgc = util.populated_pymongo_collection([])
->>> store = type('Store', (), {'_mgc': mgc})()
->>> get_mongo_collection_pymongo_obj(store) is mgc
+>>> from mongodol.base import MongoCollectionReader
+>>> get_mongo_collection_pymongo_obj(MongoCollectionReader(c)) is c
 True
 ```
+
+Any other store (with a filter, a limit, a wrapper…) is refused: its collection holds
+more than the store does, or other keys.
 
 ### mongodol.util.has_unique_index(collection, key_fields)
 

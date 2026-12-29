@@ -27,6 +27,16 @@ Used to accumulate write operations and execute them in bulk, efficiently.
 `flush` returns pymongo’s `BulkWriteResult`, or `None` if nothing was recorded.
 It raises, and sends nothing, if a recorded call is not a write it can send in bulk.
 
+The keys and values are mapped as the store does it without bulk writes. A wrapper with
+a write of its own (a `preset`, a subclass with its `__setitem__`) can’t be followed,
+and its calls are refused: put the bulk writes inside of it.
+
+`update`, `pop` and the like are recorded as the writes that they make on a wrapped
+class. On a wrapped instance they are methods of the store inside, and not recorded here.
+
+Keys, documents and lists of documents are recorded as they are at the call, but not
+what is inside of them: change that only once it is sent.
+
 #### commit()
 
 Execute all pending tracked calls, clear the tracks, and return the call results.
@@ -89,6 +99,10 @@ Wrap `method` so every call is appended to `self._tracks`, and (if `execute_call
 ### mongodol.tracking_methods.track_calls_without_executing(method)
 
 Wrap `method` so every call is appended to `self._tracks`, but never actually run.
+
+A dict or a list, whether a key or a value, is recorded as it is at the call, for the
+caller may refill it for the next one. What it contains is not copied, nor is any other
+kind of container.
 
 ### mongodol.tracking_methods.track_method_calls(obj=None, \*, tracked_methods=frozenset({}), tracking_mixin=<class 'mongodol.tracking_methods.TrackableMixin'>, calls_tracker=<function track_calls_of_method>)
 

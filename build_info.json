@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T07:01:51Z",
+  "built_at": "2026-12-29T20:26:44Z",
   "package": {
     "name": "mongodol",
-    "version": "0.1.20",
+    "version": "0.1.21",
     "display_name": "mongodol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
-    "short_commit": "fcb0b14",
+    "commit": "404ae437e130be41b5c667630ddf8ca893035106",
+    "short_commit": "404ae43",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/mongodol",
-    "commit_url": "https://github.com/i2mint/mongodol/commit/fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
+    "commit_url": "https://github.com/i2mint/mongodol/commit/404ae437e130be41b5c667630ddf8ca893035106",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/mongodol",
-    "sha": "fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a",
+    "sha": "404ae437e130be41b5c667630ddf8ca893035106",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51531630565",
-    "run_url": "https://github.com/i2mint/mongodol/actions/runs/51531630565",
+    "run_id": "52606561382",
+    "run_url": "https://github.com/i2mint/mongodol/actions/runs/52606561382",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.32",
+    "epythet": "0.2.36",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.1.21",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout fcb0b1470e657c225ea7e06ae12fdd2c36ecae8a\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/mongodol && cd mongodol\ngit checkout 404ae437e130be41b5c667630ddf8ca893035106\npip install \"epythet==0.2.36\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.20) is behind the latest release on PyPI (0.1.21): `pip install mongodol` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }
