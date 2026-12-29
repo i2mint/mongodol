@@ -89,6 +89,12 @@ def test_a_store_may_be_given_in_place_of_a_collection():
 _WHOLE = MongoCollectionPersister(_unconnected())
 
 
+def _with_instance_attribute(name):
+    store = dol.Store(MongoCollectionPersister(_unconnected()))
+    setattr(store, name, lambda k: {"_id": f"a/{k}"})
+    return store
+
+
 @pytest.mark.parametrize(
     "store",
     [
@@ -96,6 +102,9 @@ _WHOLE = MongoCollectionPersister(_unconnected())
         MongoCollectionUniqueDocPersister(_unconnected(), on_write_filter={"t": "a"}),
         MongoCollectionReader(_unconnected(), limit=1),
         MongoCollectionReader(_unconnected(), skip=1),
+        MongoCollectionReader(_unconnected(), min=[("_id", 3)], hint=[("_id", 1)]),
+        _with_instance_attribute("_id_of_key"),
+        _with_instance_attribute("_key_of_id"),
         dol.filt_iter(MongoCollectionReader, filt=bool)(_unconnected()),
         dol.filt_iter(_WHOLE, filt=bool),
         dol.wrap_kvs(_WHOLE, key_encoder=lambda k: {"_id": f"a/{k}"}),

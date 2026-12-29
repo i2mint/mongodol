@@ -2,7 +2,6 @@
 
 from functools import wraps, partial, cached_property
 from inspect import signature
-from types import MethodType
 from collections.abc import Iterable, Callable, Mapping
 from i2.signatures import Sig
 
@@ -13,7 +12,6 @@ from dol import Store
 from dol.base import DelegatedAttribute
 from dol.trans import double_up_as_factory
 from mongodol.base import MongoBaseStore, MongoCollectionPersister
-from mongodol.stores import MongoCollectionPersisterWithResultMapping
 from mongodol.utils.werk_local import LocalProxy
 
 
@@ -111,10 +109,6 @@ class TrackableMixin:
     def clear_tracks(self):
         """Discard all pending tracked calls without executing them."""
         self._tracks.clear()
-
-
-#: Methods that write by calling the store's own ``__setitem__`` or ``__delitem__``.
-_METHODS_THAT_CALL_WRITES = frozenset({"update", "setdefault", "pop", "persist_data"})
 
 
 @double_up_as_factory
@@ -260,18 +254,6 @@ def track_method_calls(
             def _get_current_object(self):
                 return self.__local
 
-            def __getattr__(self, name):
-                local = object.__getattribute__(self, "_TrackedObj__local")
-                attr = getattr(local, name)
-                if (
-                    name in _METHODS_THAT_CALL_WRITES
-                    and issubclass(tracking_mixin, MongoBulkWritesMixin)
-                    and getattr(attr, "__self__", None) is local
-                    and _has_only_known_writes(local)
-                ):  # for the writes that it calls to be tracked, as with a class
-                    return MethodType(attr.__func__, self)
-                return attr
-
             def __dir__(self):
                 return list(set(dir(self.__local)).union(dir(tracking_mixin)))
 
@@ -337,60 +319,50 @@ def _bulk_write_arguments(func_name: str, args: tuple, kwargs: dict) -> dict:
         raise TypeError(f"Can't send this {func_name} call in bulk: {error}") from error
 
 
-def _method_of_layer(layer, name: str):
-    """What ``layer`` or its class has under ``name``, below the tracking if there is some."""
-    if name in vars(layer):  # as dol.disable_delitem(store) sets one
+def _is_tracker(cls) -> bool:
+    return vars(cls).get("_is_tracker") is True  # dol copies it to a wrapper, otherwise
+
+
+def _method_of_layer(layer, name: str, *, is_recorded: bool):
+    """What ``layer`` or its class has under ``name``, without the tracking.
+
+    ``is_recorded`` says that ``layer`` made the record of the call itself: what its class
+    does before that (a subclass of a tracked class) is in the record.
+    """
+    if name in getattr(layer, "__dict__", {}):  # dol.disable_delitem(store) sets one
         return vars(layer)[name]
     classes = type(layer).__mro__
-    for i, cls in enumerate(classes):
-        if vars(cls).get("_is_tracker"):
-            classes = classes[i + 1 :]
-    return next((vars(cls)[name] for cls in classes if name in vars(cls)), None)
-
-
-_WRITE_NAMES = ("__setitem__", "__delitem__")
-
-#: The writes that ``MongoBulkWritesMixin`` sends the same requests for.
-_KNOWN_WRITES = frozenset(
-    vars(cls)[name]
-    for cls in (
-        Store,
-        MongoCollectionPersister,
-        MongoCollectionPersisterWithResultMapping,
-    )
-    for name in _WRITE_NAMES
-)
-
-
-def _comes_with_its_requests(setitem, persister) -> bool:
-    """Whether the class that defines ``setitem`` defines its ``_setitem_requests`` too."""
-    return not isinstance(persister, Store) and any(  # a Store passes on what is inside
-        vars(cls).get("__setitem__") is setitem and "_setitem_requests" in vars(cls)
-        for cls in type(persister).__mro__
+    if is_recorded:
+        first = next(i for i, cls in enumerate(classes) if _is_tracker(cls))
+        classes = classes[first + 1 :]
+    return next(
+        (
+            vars(cls)[name]
+            for cls in classes
+            if name in vars(cls) and not _is_tracker(cls)
+        ),
+        None,
     )
 
 
-def _has_only_known_writes(store) -> bool:
-    """Whether no layer of ``store``, down to the persister, writes in a way of its own."""
-    while True:
-        for name in _WRITE_NAMES:
-            method = _method_of_layer(store, name)
-            if not (
-                method in _KNOWN_WRITES
-                or isinstance(method, DelegatedAttribute)
-                or _comes_with_its_requests(method, store)
-            ):
-                return False
-        if not isinstance(store, Store):
-            return True
-        store = store.store
-
-
-def _write_on_persister(layer, name: str, arguments: dict) -> tuple:
+def _write_on_persister(
+    layer, name: str, arguments: dict, *, is_recorded: bool
+) -> tuple:
     """The mongo persister inside ``layer``, and the arguments that a call of its write
     ``name`` with ``arguments`` reaches it with, once each wrapper has mapped them."""
-    while isinstance(layer, Store):
-        method = _method_of_layer(layer, name)
+
+    def refuse():
+        raise TypeError(
+            f"Can't send this {name} call in bulk: {type(layer).__name__} has its own "
+            f"{name}. Wrap the bulk writes instead: wrap(with_bulk_writes(store))."
+        )
+
+    while isinstance(layer, (Store, LocalProxy)):
+        if isinstance(layer, LocalProxy):  # a tracked instance: its tracks are not used
+            layer = layer._get_current_object()
+            continue
+        method = _method_of_layer(layer, name, is_recorded=is_recorded)
+        is_recorded = False  # those inside did not
         if method is None or isinstance(method, DelegatedAttribute):
             pass  # goes to the store inside as it is
         elif name in vars(Store) and method is vars(Store)[name]:
@@ -402,16 +374,15 @@ def _write_on_persister(layer, name: str, arguments: dict) -> tuple:
         elif method is vars(MongoBaseStore).get(name) and name == "extend":
             arguments = {"values": [*map(layer._data_of_obj, arguments["values"])]}
         else:
-            raise TypeError(
-                f"Can't send this {name} call in bulk: {type(layer).__name__} has its own "
-                f"{name}. Wrap the bulk writes instead: wrap(with_bulk_writes(store))."
-            )
+            refuse()
         layer = layer.store
     if not isinstance(layer, MongoCollectionPersister):
         raise TypeError(
             f"Can't send {name} calls in bulk to a {type(layer).__name__}, "
             "only to a MongoCollectionPersister."
         )
+    if name in vars(layer):  # disabled on the instance
+        refuse()
     return layer, arguments
 
 
@@ -431,15 +402,21 @@ class MongoBulkWritesMixin(TrackableMixin):
     The keys and values are mapped as the store does it without bulk writes. A wrapper with
     a write of its own (a ``preset``, a subclass with its ``__setitem__``) can't be followed,
     and its calls are refused: put the bulk writes inside of it.
+
+    ``update``, ``pop`` and the like are recorded as the writes that they make on a wrapped
+    class. On a wrapped instance they are methods of the store inside, and write at once.
     """
 
     def _execute_tracks(self):
-        store = self._get_current_object() if isinstance(self, LocalProxy) else self
+        is_proxy = isinstance(self, LocalProxy)
+        store = self._get_current_object() if is_proxy else self
 
         def get_op_requests(func, *args, **kwargs):
             func_name = func.__name__
             arguments = _bulk_write_arguments(func_name, args, kwargs)
-            persister, arguments = _write_on_persister(store, func_name, arguments)
+            persister, arguments = _write_on_persister(
+                store, func_name, arguments, is_recorded=not is_proxy
+            )
             if func_name == "__setitem__":
                 return persister._setitem_requests(**arguments)
             elif func_name == "__delitem__":

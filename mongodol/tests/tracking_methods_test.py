@@ -394,26 +394,6 @@ def test_a_block_writes_what_the_store_writes_without_it(name, wrapped):
         assert collection.sent == [[r for sent in expected.sent for r in sent]]
 
 
-@pytest.mark.parametrize("wrapped", ["class", "instance"])
-def test_update_is_recorded_as_the_writes_it_makes(wrapped):
-    cls = wrap_kvs(MongoCollectionPersister, **_CODEC)
-    direct, expected = _made(cls)
-    direct.update(a=1, b=2)
-    s, collection = _bulk(cls, wrapped)
-    with s:
-        s.update(a=1, b=2)
-        assert collection.sent == [] and len(s._tracks) == 2
-    assert collection.sent == [[r for sent in expected.sent for r in sent]]
-
-
-def test_persist_data_of_a_wrapped_instance_is_recorded():
-    s, collection = _bulk(MongoCollectionPersister, "instance")
-    with s:
-        s.persist_data({"_id": 1, "x": 1})
-        assert collection.sent == []
-    assert len(collection.sent) == 1
-
-
 class _OwnWrite(wrap_kvs(MongoCollectionPersister, **_CODEC)):
     def __setitem__(self, k, v):
         super().__setitem__(k + "!", v)
@@ -475,148 +455,6 @@ def test_a_mapping_put_around_the_bulk_writes_works_too():
     )
 
 
-class _NoOverwrite(MongoCollectionPersister):
-    """Has a write of its own"""
-
-    def __setitem__(self, k, v):
-        raise ValueError("no")
-
-
-class _NoDelete(MongoCollectionPersister):
-    """Has a delete of its own"""
-
-    def __delitem__(self, k):
-        raise ValueError("no")
-
-
-@pytest.mark.parametrize("name", ["update", "setdefault", "pop", "persist_data"])
-@pytest.mark.parametrize("around", ["nothing", "codec"])
-@pytest.mark.parametrize(
-    "leaf",
-    [
-        _NoOverwrite,
-        _NoDelete,
-        dol.mk_read_only(type("R", (MongoCollectionPersister,), {})),
-    ],
-)
-def test_writes_of_its_own_still_run_in_a_block_on_an_instance(leaf, around, name):
-    """What a method writes is recorded only where the same requests can be sent"""
-    if around == "codec":
-        leaf = wrap_kvs(leaf, key_encoder=lambda k: k, value_encoder=lambda v: v)
-    arguments = {
-        "update": ([({"_id": 1}, {"x": 1})],),
-        "setdefault": ({"_id": 1}, {"x": 1}),
-        "pop": ({"_id": 1},),
-        "persist_data": ({"_id": 1, "x": 1},),
-    }[name]
-
-    def outcome(store, collection):
-        try:
-            getattr(store, name)(*arguments)
-        except Exception as e:
-            return type(e), str(e), collection.sent
-        return collection.sent
-
-    s, collection = _bulk(leaf, "instance")
-    with s:
-        assert outcome(s, collection) == outcome(*_made(leaf))
-        assert s._tracks == []
-
-
-@pytest.mark.parametrize("wrap", [dol.wrap_kvs, wrap_kvs])
-def test_update_of_an_instance_with_a_preset_is_written_at_once(wrap):
-    cls = wrap(MongoCollectionPersister, preset=lambda k, v: {**v, "p": 1})
-    direct, expected = _made(cls)
-    direct.update([({"_id": 1}, {"x": 1})])
-    s, collection = _bulk(cls, "instance")
-    with s:
-        s.update([({"_id": 1}, {"x": 1})])
-        assert collection.sent == expected.sent != []
-
-
-def test_a_persister_that_defines_its_requests_is_followed():
-    class Dated(MongoCollectionPersister):
-        def __setitem__(self, k, v):
-            self.mgc.bulk_write(self._setitem_requests(k, v))
-
-        def _setitem_requests(self, k, v):
-            return super()._setitem_requests(k, {**v, "date": 1})
-
-    direct, expected = _made(Dated)
-    direct[{"_id": 1}] = {"x": 1}
-    s, collection = _bulk(Dated, "instance")
-    with s:
-        s.persist_data({"_id": 1, "x": 1})
-        assert collection.sent == [] and len(s._tracks) == 1
-    assert collection.sent == expected.sent
-
-
-def test_persist_data_of_the_store_inside_is_left_to_it():
-    cls = dol.wrap_kvs(MongoCollectionPersister, key_encoder=lambda k: {"_id": k})
-    s, collection = _bulk(cls, "instance")  # a dol wrapper has no persist_data
-    with s:
-        s.persist_data({"_id": 1, "x": 1})
-        assert s._tracks == [] and len(collection.sent) == 1
-
-
-def test_only_bulk_writes_record_what_update_writes():
-    store, collection = _made(MongoCollectionPersister)
-    s = track_method_calls(store, tracked_methods=_WRITES)
-    s.persist_data({"_id": 1, "x": 1})
-    assert s._tracks == [] and len(collection.sent) == 1
-
-
-def test_a_write_that_an_instance_has_disabled_is_not_sent():
-    store, collection = _made(MongoCollectionPersister)
-    dol.trans.disable_setitem(store)
-    for s in (store, with_bulk_writes(store, tracked_methods=_WRITES)):
-        with pytest.raises(ValueError, match="writing is disabled"):
-            s.persist_data({"_id": 1, "x": 1})
-    outer = with_bulk_writes(
-        wrap_kvs(store, key_encoder=lambda k: {"_id": k}), tracked_methods=_WRITES
-    )
-    with pytest.raises(ValueError, match="writing is disabled"):
-        outer.update(a={"x": 1})
-    assert collection.sent == []
-
-
-@pytest.mark.parametrize("name", ["update", "setdefault", "pop"])
-def test_the_methods_of_what_is_no_mongo_store_stay_its_own(name):
-    class Logged(dict):
-        def update(self, *args):
-            super().update(*args)
-
-        def setdefault(self, *args):
-            return super().setdefault(*args)
-
-        def pop(self, *args):
-            return super().pop(*args)
-
-    for tracker in (track_calls_without_executing, None):
-        for made in (Logged, UserDict):
-            kwargs = {"calls_tracker": tracker} if tracker else {}
-            s = track_method_calls(made(a=1), tracked_methods=_WRITES, **kwargs)
-            direct = made(a=1)
-            arguments = {"update": ({"b": 2},), "setdefault": ("b", 2), "pop": ("a",)}
-            assert getattr(s, name)(*arguments[name]) == getattr(direct, name)(
-                *arguments[name]
-            )
-            assert dict(s.items()) == dict(direct) and s._tracks == []
-
-
-@pytest.mark.parametrize("wrapped", ["class", "instance"])
-@pytest.mark.parametrize("name", ["setdefault", "pop"])
-def test_what_setdefault_and_pop_write_is_recorded(name, wrapped):
-    s, collection = _bulk(MongoCollectionUniqueDocPersister, wrapped)
-    collection.found = [{"_id": 1}] if name == "pop" else []
-    with s:
-        s.setdefault({"_id": 1}, {"x": 1}) if name == "setdefault" else s.pop(
-            {"_id": 1}
-        )
-        assert collection.sent == [] and len(s._tracks) == 1
-    assert len(collection.sent) == 1
-
-
 def test_a_key_to_delete_that_is_no_mapping_is_refused_as_without_bulk_writes():
     s, collection = _bulk(MongoCollectionPersister, "class")
     with pytest.raises(AssertionError, match="must be a mapping"):
@@ -641,4 +479,122 @@ def test_a_wrapper_with_an_append_or_extend_of_its_own_is_refused(name):
     with pytest.raises(TypeError, match=f"has its own {name}"):
         with s:
             getattr(s, name)([1])
+    assert collection.sent == []
+
+
+@pytest.mark.parametrize("name", ["update", "setdefault", "pop"])
+def test_what_update_and_the_like_write_is_recorded_on_a_class_only(name):
+    cls = MongoCollectionUniqueDocPersister
+
+    def write(s, collection):
+        collection.found = [{"_id": 1}] if name == "pop" else []
+        arguments = {
+            "update": ([({"_id": 1}, {"x": 1})],),
+            "setdefault": ({"_id": 1}, {"x": 1}),
+            "pop": ({"_id": 1},),
+        }
+        getattr(s, name)(*arguments[name])
+        return collection.sent
+
+    expected = write(*_made(cls))
+    s, collection = _bulk(cls, "class")
+    with s:
+        assert write(s, collection) == [] and len(s._tracks) == 1
+    assert collection.sent == expected
+    s, collection = _bulk(cls, "instance")
+    with s:
+        assert write(s, collection) == expected and s._tracks == []
+
+
+_PRESET = dict(preset=lambda k, v: {**v, "p": 1})
+
+
+def _tracked(cls):
+    return track_method_calls(cls, tracked_methods=_WRITES)
+
+
+class _OwnOverTracked(_tracked(wrap_kvs(MongoCollectionPersister))):
+    def __setitem__(self, k, v):
+        super().__setitem__(k, {**v, "p": 1})
+
+
+@pytest.mark.parametrize("wrapped", ["class", "instance"])
+@pytest.mark.parametrize(
+    "cls, writes_its_own_way",
+    [
+        (wrap_kvs(_tracked(MongoCollectionPersister), **_PRESET), True),
+        (dol.wrap_kvs(_tracked(MongoCollectionPersister), **_PRESET), True),
+        (_tracked(wrap_kvs(MongoCollectionPersister, **_PRESET)), True),
+        (dol.filt_iter(_tracked(MongoCollectionPersister), filt=bool), True),
+        (wrap_kvs(_OwnOverTracked), True),
+        (_OwnOverTracked, True),
+        (wrap_kvs(_tracked(MongoCollectionPersister)), False),
+        (dol.wrap_kvs(_tracked(MongoCollectionPersister)), False),
+        (_tracked(wrap_kvs(_tracked(MongoCollectionPersister))), False),
+    ],
+)
+def test_a_tracked_class_inside_hides_no_write(cls, writes_its_own_way, wrapped):
+    direct, expected = _made(cls)
+    direct[{"_id": 1}] = {"x": 1}
+    s, collection = _bulk(cls, wrapped)
+    if writes_its_own_way:
+        with pytest.raises(TypeError, match="has its own __setitem__"):
+            with s:
+                s[{"_id": 1}] = {"x": 1}
+        assert collection.sent == []
+    else:
+        with s:
+            s[{"_id": 1}] = {"x": 1}
+        assert collection.sent == expected.sent
+
+
+@pytest.mark.parametrize("track", [with_bulk_writes, track_method_calls])
+@pytest.mark.parametrize("around", [lambda s: s, wrap_kvs])
+@pytest.mark.parametrize("name", _STORES)
+def test_a_block_on_a_tracked_instance_writes_what_the_store_writes(
+    name, around, track
+):
+    cls, *kv_and_doc = _STORES[name]
+    for write_name, write in _writes(*kv_and_doc):
+        if write_name not in {"set", "delete"}:
+            continue
+        direct, expected = _made(cls)
+        write(direct)
+        store, collection = _made(cls)
+        inside = around(track(store, tracked_methods=_WRITES))
+        s = with_bulk_writes(inside, tracked_methods=_WRITES)
+        with s:
+            write(s)
+            assert collection.sent == []
+        assert collection.sent == [[r for sent in expected.sent for r in sent]]
+
+
+def test_a_subclass_of_a_class_with_bulk_writes_keeps_what_it_does():
+    class Own(
+        with_bulk_writes(wrap_kvs(MongoCollectionPersister), tracked_methods=_WRITES)
+    ):
+        def __setitem__(self, k, v):
+            super().__setitem__(k, {**v, "own": 1})
+
+    s, collection = _made(Own)
+    with s:
+        s[{"_id": 1}] = {"x": 1}
+    ((request,),) = collection.sent
+    assert request._doc["own"] == 1
+
+
+@pytest.mark.parametrize(
+    "cls", [MongoCollectionPersister, MongoCollectionUniqueDocPersister]
+)
+@pytest.mark.parametrize("around", [lambda s: s, wrap_kvs])
+def test_a_write_that_an_instance_has_disabled_is_not_sent(cls, around):
+    store, collection = _made(cls)
+    s = with_bulk_writes(around(dol.trans.mk_read_only(store)), tracked_methods=_WRITES)
+    for write in (
+        lambda: s.__setitem__({"_id": 1}, {"x": 1}),
+        lambda: s.__delitem__({"_id": 1}),
+    ):
+        with pytest.raises(TypeError, match="has its own"):
+            with s:
+                write()
     assert collection.sent == []

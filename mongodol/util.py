@@ -380,11 +380,14 @@ def projection_returns_field(projection: ProjectionDict | None, field: str) -> b
 
 def _is_store_of_whole_collection(obj) -> bool:
     """Whether ``obj`` is a mongodol store that has the keys of its collection, all of them:
-    no filter, limit or skip, and no wrapper that may hide or rename some."""
+    no filter or argument for ``find``, and no wrapper that may hide or rename some."""
     from mongodol.base import MongoCollectionCollection
 
     def is_same(cls, *names):
-        return all(getattr(type(obj), x, None) is getattr(cls, x) for x in names)
+        return all(
+            x not in vars(obj) and getattr(type(obj), x) is getattr(cls, x)
+            for x in names
+        )
 
     while isinstance(obj, Store) and is_same(
         Store, "__iter__", "_id_of_key", "_key_of_id"
@@ -394,7 +397,7 @@ def _is_store_of_whole_collection(obj) -> bool:
         isinstance(obj, MongoCollectionCollection)
         and is_same(MongoCollectionCollection, "__iter__")
         and not any(getattr(obj, x, None) for x in ("filter", "_on_write_filter"))
-        and not {"skip", "limit"} & set(obj._mgc_find_kwargs)
+        and not obj._mgc_find_kwargs
     )
 
 
